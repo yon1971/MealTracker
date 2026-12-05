@@ -632,6 +632,33 @@ input[type="time"] {
 }
 .tl-edit:hover { color: var(--accent); border-color: var(--accent); }
 
+/* Admin: users */
+.user-list { list-style: none; margin: 0; padding: 0; }
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.user-row:last-child { border-bottom: none; }
+.user-avatar {
+  width: 42px; height: 42px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.user-info { flex: 1; min-width: 180px; }
+.user-name { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; word-break: break-all; }
+.user-actions { display: flex; gap: 8px; }
+.user-actions button { padding: 6px 12px; font-size: 0.85rem; }
+.badge-admin { background: color-mix(in srgb, var(--warn) 25%, var(--surface)); }
+
 /* Confirmation dialog */
 .confirm-dialog {
   border: 1px solid var(--border);

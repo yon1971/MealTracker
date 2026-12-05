@@ -86,15 +86,24 @@ const THEMES = [
 const THEME_IDS = THEMES.map((t) => t.id);
 app.locals.themes = THEMES;
 
-// Make user and theme available in all templates
+// Load the signed-in user on every request (theme, admin flag).
+// If the account was deleted, the session is ended.
 app.use(async (req, res, next) => {
-  res.locals.user = req.session.userId ? { id: req.session.userId, username: req.session.username } : null;
-  if (req.session.userId && req.session.theme === undefined) {
+  res.locals.user = null;
+  req.isAdmin = false;
+  if (req.session.userId) {
     try {
-      const r = await pool.query('SELECT theme FROM users WHERE id = $1', [req.session.userId]);
-      req.session.theme = (r.rows[0] && r.rows[0].theme) || null;
+      const r = await pool.query('SELECT username, theme, is_admin FROM users WHERE id = $1', [req.session.userId]);
+      if (r.rows.length === 0) {
+        return req.session.destroy(() => res.redirect('/login'));
+      }
+      const u = r.rows[0];
+      req.session.theme = u.theme || null;
+      req.isAdmin = !!u.is_admin;
+      res.locals.user = { id: req.session.userId, username: u.username, isAdmin: req.isAdmin };
     } catch (err) {
       console.error(err);
+      res.locals.user = { id: req.session.userId, username: req.session.username, isAdmin: false };
     }
   }
   res.locals.theme = THEME_IDS.includes(req.session.theme) ? req.session.theme : 'night';
@@ -104,6 +113,13 @@ app.use(async (req, res, next) => {
 // ---------- Auth helpers ----------
 const requireLogin = (req, res, next) => {
   if (!req.session.userId) return res.redirect('/login');
+  next();
+};
+
+// Admin check reads the database on every request, so removing admin rights works at once
+const requireAdmin = (req, res, next) => {
+  if (!req.session.userId) return res.redirect('/login');
+  if (!req.isAdmin) return res.status(403).send('אין לך הרשאה לדף הזה');
   next();
 };
 
@@ -135,6 +151,7 @@ const issueRecoveryCode = async (userId) => {
     'ALTER TABLE users ADD COLUMN IF NOT EXISTS theme VARCHAR(30)',
     'ALTER TABLE meals ADD COLUMN IF NOT EXISTS recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL',
     'ALTER TABLE recipes ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT TRUE',
+    'ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE',
   ];
   for (const sql of migrations) {
     try {
@@ -738,6 +755,58 @@ app.post('/forgot-password', async (req, res) => {
       intro: 'הסיסמה אופסה בהצלחה. הקוד שהשתמשת בו כבר לא תקף, הנה קוד שחזור חדש:',
       next: '/',
     });
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
+// ---------- Admin: manage users ----------
+app.get('/admin/users', requireAdmin, async (req, res) => {
+  try {
+    const users = (
+      await pool.query(
+        `SELECT u.id, u.username, u.is_admin, u.created_at,
+                (SELECT COUNT(*)::int FROM meals m WHERE m.user_id = u.id) AS meals_count,
+                (SELECT COUNT(*)::int FROM recipes r WHERE r.user_id = u.id) AS recipes_count,
+                (SELECT MAX(m.started_at) FROM meals m WHERE m.user_id = u.id) AS last_meal
+         FROM users u
+         ORDER BY u.created_at ASC`
+      )
+    ).rows;
+    res.render('admin-users', { users, meId: req.session.userId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('שגיאת שרת');
+  }
+});
+
+app.post('/admin/users/:id/admin', requireAdmin, async (req, res) => {
+  const targetId = parseInt(req.params.id, 10);
+  const makeAdmin = req.body.is_admin === 'true';
+  const fail = (msg) => flashAndRedirect(req, res, msg, '/admin/users');
+  try {
+    if (!makeAdmin && targetId === req.session.userId) return fail('אי אפשר להסיר את הרשאת המנהל מעצמך');
+    if (!makeAdmin) {
+      const admins = (await pool.query('SELECT COUNT(*)::int AS n FROM users WHERE is_admin')).rows[0].n;
+      if (admins <= 1) return fail('חייב להישאר לפחות מנהל אחד');
+    }
+    await pool.query('UPDATE users SET is_admin = $1 WHERE id = $2', [makeAdmin, targetId]);
+    res.redirect('/admin/users');
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
+app.post('/admin/users/:id/delete', requireAdmin, async (req, res) => {
+  const targetId = parseInt(req.params.id, 10);
+  const fail = (msg) => flashAndRedirect(req, res, msg, '/admin/users');
+  if (targetId === req.session.userId) return fail('אי אפשר למחוק את החשבון של עצמך');
+  try {
+    // Meals, recipes and ratings of the user are removed with it (ON DELETE CASCADE)
+    await pool.query('DELETE FROM users WHERE id = $1', [targetId]);
+    res.redirect('/admin/users');
   } catch (err) {
     console.error(err);
     fail('שגיאת שרת');

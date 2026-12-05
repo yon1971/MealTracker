@@ -15,6 +15,7 @@
           <a href="/">🍽️ מעקב ארוחות</a>
           <a href="/recipes">מתכונים</a>
           <a href="/account/password">החשבון שלי</a>
+          <% if (locals.user && user.isAdmin) { %><a href="/admin/users">👑 משתמשים</a><% } %>
           <form action="/logout" method="POST" style="display:inline;">
             <button type="submit" class="btn-outline">התנתקות</button>
           </form>

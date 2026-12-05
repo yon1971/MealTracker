@@ -1,0 +1,41 @@
+<% locals.title = 'ניהול משתמשים'; %>
+
+<h1 class="dash-title">👑 ניהול משתמשים</h1>
+<p class="muted"><%= users.length %> משתמשים רשומים · <%= users.filter(function (u) { return u.is_admin; }).length %> מנהלים</p>
+
+<div class="card" data-me="<%= meId %>">
+  <ul class="user-list">
+    <% users.forEach(function(u) { %>
+      <li class="user-row">
+        <div class="user-avatar"><%= (u.username || '?').charAt(0).toUpperCase() %></div>
+        <div class="user-info">
+          <div class="user-name">
+            <%= u.username %>
+            <% if (u.is_admin) { %><span class="badge badge-admin">👑 מנהל</span><% } %>
+            <% if (u.id === meId) { %><span class="badge">זה את/ה</span><% } %>
+          </div>
+          <div class="muted">
+            נרשם ב-<%= new Date(u.created_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' }) %>
+            · <%= u.meals_count %> ארוחות · <%= u.recipes_count %> מתכונים
+            <% if (u.last_meal) { %>· ארוחה אחרונה <%= new Date(u.last_meal).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' }) %><% } %>
+          </div>
+        </div>
+        <% if (u.id !== meId) { %>
+          <div class="user-actions">
+            <form action="/admin/users/<%= u.id %>/admin" method="POST"
+                  data-confirm="<%= u.is_admin ? 'להסיר את הרשאת המנהל מ-' + u.username + '?' : 'להפוך את ' + u.username + ' למנהל?' %>"
+                  data-confirm-ok="<%= u.is_admin ? 'כן, הסר' : 'כן, הפוך למנהל' %>">
+              <input type="hidden" name="is_admin" value="<%= u.is_admin ? 'false' : 'true' %>">
+              <button type="submit" class="btn-secondary"><%= u.is_admin ? 'הסר מנהל' : 'הפוך למנהל' %></button>
+            </form>
+            <form action="/admin/users/<%= u.id %>/delete" method="POST"
+                  data-confirm="למחוק את <%= u.username %>? כל הארוחות והמתכונים שלו יימחקו ואי אפשר לבטל את זה."
+                  data-confirm-ok="כן, מחק" data-confirm-danger>
+              <button type="submit" class="btn-danger">מחק</button>
+            </form>
+          </div>
+        <% } %>
+      </li>
+    <% }); %>
+  </ul>
+</div>
