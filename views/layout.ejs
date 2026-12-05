@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><%= title || 'MealTracker' %> | מעקב ארוחות</title>
+<title><%= locals.title || 'MealTracker' %> | מעקב ארוחות</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <div class="container nav-inner">
       <a href="/" class="logo">🍽️ MealTracker</a>
       <div class="nav-links">
-        <% if (user) { %>
+        <% if (locals.user) { %>
           <a href="/meals">לוח בקרה</a>
           <a href="/recipes">מתכונים</a>
           <form action="/logout" method="POST" style="display:inline;">
@@ -26,10 +26,10 @@
   </nav>
 
   <main class="container">
-    <% if (message) { %>
+    <% if (locals.message) { %>
       <div class="alert alert-info"><%= message %></div>
     <% } %>
-    <% if (error) { %>
+    <% if (locals.error) { %>
       <div class="alert alert-error"><%= error %></div>
     <% } %>
     <%- body %>
