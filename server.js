@@ -311,6 +311,31 @@ app.post('/register', async (req, res) => {
   }
 });
 
+// ---------- Change password (signed-in users) ----------
+app.get('/account/password', requireLogin, (req, res) => {
+  res.render('change-password', { error: null, success: null });
+});
+
+app.post('/account/password', requireLogin, async (req, res) => {
+  const { currentPassword, newPassword, confirmPassword } = req.body;
+  const fail = (error) => res.render('change-password', { error, success: null });
+  if (!currentPassword || !newPassword) return fail('יש למלא את כל השדות');
+  if (newPassword.length < 6) return fail('הסיסמה צריכה להיות באורך 6 תווים לפחות');
+  if (newPassword !== confirmPassword) return fail('הסיסמאות החדשות אינן תואמות');
+  try {
+    const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.session.userId]);
+    if (result.rows.length === 0) return res.redirect('/login');
+    const ok = await comparePassword(currentPassword, result.rows[0].password_hash);
+    if (!ok) return fail('הסיסמה הנוכחית שגויה');
+    const hash = await hashPassword(newPassword);
+    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.session.userId]);
+    res.render('change-password', { error: null, success: 'הסיסמה עודכנה בהצלחה' });
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
 app.post('/logout', (req, res) => {
   req.session.destroy(() => {
     res.redirect('/login');
