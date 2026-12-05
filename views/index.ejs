@@ -1,65 +1,144 @@
 <% locals.title = 'לוח בקרה - מעקב ארוחות'; %>
+<%
+  const MEAL_ICONS = { breakfast: '🍳', lunch: '🥗', dinner: '🍲', snack: '🍪' };
+  const icon = (t) => MEAL_ICONS[t] || '🍽️';
+  const todayLabel = new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Jerusalem' });
+%>
 
-<h2>לוח בקרה – ארוחות היום</h2>
-
-<div class="status-row">
-  <div class="status-chip <%= canStart ? 'status-ok' : 'status-wait' %>">
-    <%= canStart ? '✓ ניתן להתחיל ארוחה חדשה' : '✕ ' + (startBlockReason || 'לא ניתן להתחיל ארוחה כרגע') %>
+<div class="dash-header">
+  <div>
+    <h1 class="dash-title">היום שלי</h1>
+    <div class="dash-date"><%= todayLabel %></div>
   </div>
-  <div class="status-chip status-info">
-    ארוחות היום: <strong><%= mealCount %> / 3</strong>
+  <div class="meal-dots" title="ארוחות היום">
+    <% for (let i = 0; i < 3; i++) { %>
+      <span class="dot <%= i < mealCount ? 'dot-full' : '' %>"><%= i < mealCount ? icon(meals[i].type) : i + 1 %></span>
+    <% } %>
+    <span class="dots-label"><%= mealCount %> מתוך 3</span>
   </div>
 </div>
 
 <% if (activeMeal) { %>
-  <div class="card">
-    <h2>ארוחה פעילה כרגע</h2>
-    <p><strong>סוג:</strong> <%= mealTypeLabel(activeMeal.type) %></p>
-    <p><strong>החלה ב:</strong> <%= new Date(activeMeal.started_at).toLocaleString('he-IL') %></p>
-    <form action="/meals/<%= activeMeal.id %>/end" method="POST" style="display:inline;">
-      <button type="submit" class="btn-danger btn-block">סיים ארוחה</button>
+  <section class="hero hero-active">
+    <div class="hero-icon"><%= icon(activeMeal.type) %></div>
+    <div class="hero-kicker"><%= mealTypeLabel(activeMeal.type) %> בעיצומה</div>
+    <div class="hero-big" id="elapsed" data-start="<%= new Date(activeMeal.started_at).toISOString() %>">0:00</div>
+    <div class="hero-sub">התחלת ב-<%= formatClock(new Date(activeMeal.started_at)) %></div>
+    <form action="/meals/<%= activeMeal.id %>/end" method="POST">
+      <button type="submit" class="btn-danger btn-hero">סיימתי לאכול</button>
     </form>
-  </div>
+  </section>
+
+<% } else if (blockKind === 'wait' && waitInfo) { %>
+  <section class="hero hero-wait" id="wait-card" data-from="<%= waitInfo.lastEndISO %>" data-to="<%= waitInfo.nextAtISO %>">
+    <div class="hero-icon">⏳</div>
+    <div class="hero-kicker">הפסקה בין ארוחות</div>
+    <div class="hero-label">הארוחה הבאה אפשרית ב-</div>
+    <div class="hero-big"><%= waitInfo.nextAt %></div>
+    <div class="progress"><div class="progress-bar" id="wait-bar"></div></div>
+    <div class="progress-ends">
+      <span>סיום ארוחה <%= waitInfo.lastEndClock %></span>
+      <span id="countdown">עוד <%= Math.floor(waitInfo.minLeft / 60) %>:<%= String(waitInfo.minLeft % 60).padStart(2, '0') %> שעות</span>
+      <span><%= waitInfo.nextAt %></span>
+    </div>
+  </section>
+
+<% } else if (blockKind === 'max') { %>
+  <section class="hero hero-done">
+    <div class="hero-icon">🎉</div>
+    <div class="hero-kicker">כל הכבוד!</div>
+    <div class="hero-title">סיימת את 3 הארוחות של היום</div>
+    <div class="hero-sub">נתראה מחר בבוקר, מ-06:00</div>
+  </section>
+
+<% } else if (blockKind === 'early') { %>
+  <section class="hero hero-early">
+    <div class="hero-icon">🌙</div>
+    <div class="hero-kicker">עוד מוקדם</div>
+    <div class="hero-label">אפשר להתחיל לאכול מ-</div>
+    <div class="hero-big">06:00</div>
+  </section>
+
 <% } else if (canStart) { %>
-  <div class="card">
-    <h2>התחל ארוחה חדשה</h2>
-    <p>בחר את סוג הארוחה שאתה מתחיל כעת:</p>
-    <form action="/meals/start" method="POST" style="display:flex; flex-direction:column; gap:10px;">
-      <button type="submit" name="type" value="breakfast" class="btn-primary btn-block">ארוחת בוקר</button>
-      <button type="submit" name="type" value="lunch" class="btn-primary btn-block">ארוחת צהריים</button>
-      <button type="submit" name="type" value="dinner" class="btn-primary btn-block">ארוחת ערב</button>
+  <section class="hero hero-ready">
+    <div class="hero-kicker">✓ אפשר להתחיל ארוחה</div>
+    <div class="hero-title">מה אוכלים עכשיו?</div>
+    <form action="/meals/start" method="POST" class="meal-choices">
+      <button type="submit" name="type" value="breakfast" class="meal-choice">
+        <span class="choice-icon">🍳</span><span>ארוחת בוקר</span>
+      </button>
+      <button type="submit" name="type" value="lunch" class="meal-choice" <%= lunchLocked ? 'disabled' : '' %>>
+        <span class="choice-icon">🥗</span><span>ארוחת צהריים</span>
+        <% if (lunchLocked) { %><small>זמינה מ-11:30</small><% } %>
+      </button>
+      <button type="submit" name="type" value="dinner" class="meal-choice">
+        <span class="choice-icon">🍲</span><span>ארוחת ערב</span>
+      </button>
     </form>
-  </div>
-<% } else { %>
-  <div class="card">
-    <h2>לא ניתן להתחיל ארוחה כרגע</h2>
-    <p><%= startBlockReason || 'נא להמתין ולנסות שוב מאוחר יותר.' %></p>
-  </div>
+  </section>
 <% } %>
 
-<% if (meals.length > 0) { %>
-  <div class="card">
-    <h2>היסטוריית ארוחות היום</h2>
-    <% meals.forEach(function(m) { %>
-      <div class="meal-item">
-        <div class="info">
-          <div class="type"><%= mealTypeLabel(m.type) %></div>
-          <div class="times">
-            התחל: <%= new Date(m.started_at).toLocaleString('he-IL', { hour: '2-digit', minute: '2-digit' }) %>
-            <%= m.ended_at ? ' | סיים: ' + new Date(m.ended_at).toLocaleString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '' %>
-            <%= m.duration_minutes ? ' | משך: ' + m.duration_minutes + ' דק׳' : '' %>
+<section class="card">
+  <h2>הארוחות של היום</h2>
+  <% if (meals.length > 0) { %>
+    <ol class="timeline">
+      <% meals.forEach(function(m) { %>
+        <li class="tl-item <%= m.ended_at ? '' : 'tl-live' %>">
+          <span class="tl-icon"><%= icon(m.type) %></span>
+          <div class="tl-body">
+            <div class="tl-name"><%= mealTypeLabel(m.type) %></div>
+            <div class="tl-times">
+              <%= formatClock(new Date(m.started_at)) %>
+              <% if (m.ended_at) { %> – <%= formatClock(new Date(m.ended_at)) %><% } else { %> – עכשיו<% } %>
+            </div>
           </div>
-        </div>
-        <% if (!m.ended_at) { %>
-          <div class="actions">
-            <form action="/meals/<%= m.id %>/end" method="POST" style="display:inline;">
-              <button type="submit" class="btn-danger">סיים</button>
-            </form>
-          </div>
-        <% } %>
-      </div>
-    <% }); %>
-  </div>
-<% } else { %>
-  <div class="empty">עדיין אין ארוחות היום. התחל את הארוחה הראשונה שלך!</div>
-<% } %>
+          <% if (m.ended_at) { %>
+            <span class="tl-chip"><%= m.duration_minutes || 0 %> דק׳</span>
+          <% } else { %>
+            <span class="tl-chip tl-chip-live">בעיצומה</span>
+          <% } %>
+        </li>
+      <% }); %>
+    </ol>
+  <% } else { %>
+    <div class="empty">עדיין אין ארוחות היום. בתיאבון! 🍽️</div>
+  <% } %>
+</section>
+
+<script>
+(function () {
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  var elapsed = document.getElementById('elapsed');
+  if (elapsed) {
+    var start = new Date(elapsed.dataset.start).getTime();
+    var tickElapsed = function () {
+      var s = Math.max(0, Math.floor((Date.now() - start) / 1000));
+      var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      elapsed.textContent = (h ? h + ':' + pad(m) : m) + ':' + pad(sec);
+    };
+    tickElapsed();
+    setInterval(tickElapsed, 1000);
+  }
+
+  var wait = document.getElementById('wait-card');
+  if (wait) {
+    var from = new Date(wait.dataset.from).getTime();
+    var to = new Date(wait.dataset.to).getTime();
+    var bar = document.getElementById('wait-bar');
+    var cd = document.getElementById('countdown');
+    var tickWait = function () {
+      var now = Date.now();
+      var pct = Math.min(100, Math.max(0, ((now - from) / (to - from)) * 100));
+      bar.style.width = pct + '%';
+      var left = Math.max(0, Math.ceil((to - now) / 60000));
+      cd.textContent = left >= 60
+        ? 'עוד ' + Math.floor(left / 60) + ':' + pad(left % 60) + ' שעות'
+        : 'עוד ' + left + ' דקות';
+      if (now >= to) location.reload();
+    };
+    tickWait();
+    setInterval(tickWait, 15000);
+  }
+})();
+</script>

@@ -163,16 +163,21 @@ app.get('/', requireLogin, async (req, res) => {
     const now = new Date();
     let canStart = true;
     let startBlockReason = '';
+    let blockKind = null; // 'early' | 'max' | 'active' | 'wait'
+    let waitInfo = null;
 
     if (!isAfterSixAM(now)) {
       canStart = false;
       startBlockReason = 'ניתן להתחיל לאכול רק לאחר 06:00 בבוקר';
+      blockKind = 'early';
     } else if (mealCount >= 3) {
       canStart = false;
       startBlockReason = 'הגעת למקסימום של 3 ארוחות ביום';
+      blockKind = 'max';
     } else if (activeMeal) {
       canStart = false;
       startBlockReason = 'יש לך ארוחה פעילה כרגע, יש לסיים אותה קודם';
+      blockKind = 'active';
     } else if (lastEnded) {
       const lastEnd = new Date(lastEnded.ended_at);
       const diffMs = now - lastEnd;
@@ -183,6 +188,14 @@ app.get('/', requireLogin, async (req, res) => {
         const minLeft = Math.ceil(hoursLeft * 60);
         const nextAt = formatClock(new Date(lastEnd.getTime() + FOUR_HOURS_MS));
         startBlockReason = `יש להמתין הפסקה של 4 שעות לפחות בין ארוחות. נותרו כ-${minLeft} דקות. ניתן להתחיל ארוחה מ-${nextAt}`;
+        blockKind = 'wait';
+        waitInfo = {
+          nextAt,
+          lastEndClock: formatClock(lastEnd),
+          lastEndISO: lastEnd.toISOString(),
+          nextAtISO: new Date(lastEnd.getTime() + FOUR_HOURS_MS).toISOString(),
+          minLeft,
+        };
       }
     }
 
@@ -192,6 +205,10 @@ app.get('/', requireLogin, async (req, res) => {
       mealCount,
       canStart,
       startBlockReason,
+      blockKind,
+      waitInfo,
+      lunchLocked: isBefore1130(now),
+      formatClock,
     });
   } catch (err) {
     console.error(err);
