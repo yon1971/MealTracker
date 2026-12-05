@@ -10,11 +10,11 @@
       <p style="white-space:pre-line;"><%= recipe.description %></p>
     <% } %>
     <% if (recipe.ingredients) { %>
-      <h3 style="color:#38bdf8; margin-top:16px;">מרכיבים</h3>
+      <h3 style="color:var(--accent); margin-top:16px;">מרכיבים</h3>
       <p style="white-space:pre-line;"><%= recipe.ingredients %></p>
     <% } %>
     <% if (recipe.instructions) { %>
-      <h3 style="color:#38bdf8; margin-top:16px;">הוראות הכנה</h3>
+      <h3 style="color:var(--accent); margin-top:16px;">הוראות הכנה</h3>
       <p style="white-space:pre-line;"><%= recipe.instructions %></p>
     <% } %>
   </div>
@@ -22,10 +22,10 @@
   <div class="card" style="max-width: 400px; width:100%;">
     <h3 style="margin-top:0;">דירוג המתכון</h3>
     <% if (recipe.avg_rating > 0) { %>
-      <div style="font-size:2rem; color:#fbbf24; font-weight:bold;"><%= recipe.avg_rating.toFixed(1) %></div>
-      <div style="color:#94a3b8; font-size:0.9rem;"><%= recipe.ratings_count %> דירוגים</div>
+      <div style="font-size:2rem; color:var(--star); font-weight:bold;"><%= recipe.avg_rating.toFixed(1) %></div>
+      <div style="color:var(--muted); font-size:0.9rem;"><%= recipe.ratings_count %> דירוגים</div>
     <% } else { %>
-      <div style="color:#94a3b8;">עדיין אין דירוגים למתכון זה</div>
+      <div style="color:var(--muted);">עדיין אין דירוגים למתכון זה</div>
     <% } %>
 
     <div class="rating-stars" style="margin-top:14px;">

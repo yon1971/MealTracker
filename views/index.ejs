@@ -24,6 +24,20 @@
     <div class="hero-kicker"><%= mealTypeLabel(activeMeal.type) %> בעיצומה</div>
     <div class="hero-big" id="elapsed" data-start="<%= new Date(activeMeal.started_at).toISOString() %>">0:00</div>
     <div class="hero-sub">התחלת ב-<%= formatClock(new Date(activeMeal.started_at)) %></div>
+    <div class="hero-recipe">
+      <% if (recipes.length > 0) { %>
+        <form action="/meals/<%= activeMeal.id %>/recipe" method="POST" class="recipe-pick">
+          <label for="active-recipe">📖 מתכון:</label>
+          <select id="active-recipe" name="recipe_id" class="select" onchange="this.form.submit()">
+            <option value="">בלי מתכון</option>
+            <% recipes.forEach(function(r) { %>
+              <option value="<%= r.id %>" <%= activeMeal.recipe_id === r.id ? 'selected' : '' %>><%= r.name %></option>
+            <% }); %>
+          </select>
+          <noscript><button type="submit" class="btn-secondary">שמור</button></noscript>
+        </form>
+      <% } %>
+    </div>
     <form action="/meals/<%= activeMeal.id %>/end" method="POST">
       <button type="submit" class="btn-danger btn-hero">סיימתי לאכול</button>
     </form>
@@ -63,7 +77,21 @@
   <section class="hero hero-ready">
     <div class="hero-kicker">✓ אפשר להתחיל ארוחה</div>
     <div class="hero-title">מה אוכלים עכשיו?</div>
-    <form action="/meals/start" method="POST" class="meal-choices">
+    <form action="/meals/start" method="POST">
+    <% if (recipes.length > 0) { %>
+      <div class="recipe-pick">
+        <label for="start-recipe">📖 מתכון (לא חובה):</label>
+        <select id="start-recipe" name="recipe_id" class="select">
+          <option value="">בלי מתכון</option>
+          <% recipes.forEach(function(r) { %>
+            <option value="<%= r.id %>"><%= r.name %></option>
+          <% }); %>
+        </select>
+      </div>
+    <% } else { %>
+      <div class="recipe-hint">רוצים לשייך מתכון לארוחה? <a href="/recipes/new">הוסיפו מתכון</a></div>
+    <% } %>
+    <div class="meal-choices">
       <button type="submit" name="type" value="breakfast" class="meal-choice">
         <span class="choice-icon">🍳</span><span>ארוחת בוקר</span>
       </button>
@@ -74,6 +102,7 @@
       <button type="submit" name="type" value="dinner" class="meal-choice">
         <span class="choice-icon">🍲</span><span>ארוחת ערב</span>
       </button>
+    </div>
     </form>
   </section>
 <% } %>
@@ -90,6 +119,24 @@
             <div class="tl-times">
               <%= formatClock(new Date(m.started_at)) %>
               <% if (m.ended_at) { %> – <%= formatClock(new Date(m.ended_at)) %><% } else { %> – עכשיו<% } %>
+            </div>
+            <div class="tl-recipe">
+              <% if (m.recipe_id && m.recipe_name) { %>
+                📖 <a href="/recipes/<%= m.recipe_id %>"><%= m.recipe_name %></a>
+                <form action="/meals/<%= m.id %>/recipe" method="POST">
+                  <input type="hidden" name="recipe_id" value="">
+                  <button type="submit" class="link-btn" title="הסר מתכון">הסר</button>
+                </form>
+              <% } else if (recipes.length > 0 && m.ended_at) { %>
+                <form action="/meals/<%= m.id %>/recipe" method="POST">
+                  <select name="recipe_id" class="select" onchange="this.form.submit()" aria-label="שייך מתכון">
+                    <option value="">📖 שייך מתכון…</option>
+                    <% recipes.forEach(function(r) { %>
+                      <option value="<%= r.id %>"><%= r.name %></option>
+                    <% }); %>
+                  </select>
+                </form>
+              <% } %>
             </div>
           </div>
           <% if (m.ended_at) { %>

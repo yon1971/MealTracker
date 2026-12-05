@@ -72,9 +72,32 @@ const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'];
 const MEAL_TYPE_LABELS = { breakfast: 'ארוחת בוקר', lunch: 'ארוחת צהריים', dinner: 'ארוחת ערב', snack: 'נשנוש' };
 app.locals.mealTypeLabel = (type) => MEAL_TYPE_LABELS[type] || type;
 
-// Make user available in all templates
-app.use((req, res, next) => {
+// ---------- Color themes ----------
+const THEMES = [
+  { id: 'night', name: 'לילה כחול', colors: ['#0f172a', '#1e293b', '#38bdf8'] },
+  { id: 'light', name: 'בהיר', colors: ['#f1f5f9', '#ffffff', '#0284c7'] },
+  { id: 'blush', name: 'ורוד פודרה', colors: ['#fdf2f6', '#ffffff', '#db2777'] },
+  { id: 'lilac', name: 'לילך', colors: ['#f5f3ff', '#ffffff', '#8b5cf6'] },
+  { id: 'rosegold', name: 'רוז גולד', colors: ['#fbf3ef', '#fffaf7', '#b76e79'] },
+  { id: 'peach', name: 'אפרסק', colors: ['#fff5ef', '#ffffff', '#f97366'] },
+  { id: 'plum', name: 'שזיף לילי', colors: ['#1f1029', '#2d1a3b', '#f472b6'] },
+  { id: 'mint', name: 'מנטה', colors: ['#effcf6', '#ffffff', '#0d9488'] },
+];
+const THEME_IDS = THEMES.map((t) => t.id);
+app.locals.themes = THEMES;
+
+// Make user and theme available in all templates
+app.use(async (req, res, next) => {
   res.locals.user = req.session.userId ? { id: req.session.userId, username: req.session.username } : null;
+  if (req.session.userId && req.session.theme === undefined) {
+    try {
+      const r = await pool.query('SELECT theme FROM users WHERE id = $1', [req.session.userId]);
+      req.session.theme = (r.rows[0] && r.rows[0].theme) || null;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  res.locals.theme = THEME_IDS.includes(req.session.theme) ? req.session.theme : 'night';
   next();
 });
 
@@ -105,9 +128,30 @@ const issueRecoveryCode = async (userId) => {
   return code;
 };
 
-pool
-  .query('ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_code_hash VARCHAR(255)')
-  .catch((err) => console.error('Could not add recovery_code_hash column:', err.message));
+// Small startup migrations for columns added after the first release
+(async () => {
+  const migrations = [
+    'ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_code_hash VARCHAR(255)',
+    'ALTER TABLE users ADD COLUMN IF NOT EXISTS theme VARCHAR(30)',
+    'ALTER TABLE meals ADD COLUMN IF NOT EXISTS recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL',
+  ];
+  for (const sql of migrations) {
+    try {
+      await pool.query(sql);
+    } catch (err) {
+      console.error('Migration failed:', sql, err.message);
+    }
+  }
+})();
+
+// Returns the recipe id if it belongs to the user, null for "no recipe", or undefined if invalid
+const resolveRecipeId = async (userId, raw) => {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const id = parseInt(raw, 10);
+  if (!id) return undefined;
+  const r = await pool.query('SELECT id FROM recipes WHERE id = $1 AND user_id = $2', [id, userId]);
+  return r.rows.length ? id : undefined;
+};
 
 // ---------- Validation helpers ----------
 const isAfterSixAM = (date) => {
@@ -144,10 +188,14 @@ app.get('/', requireLogin, async (req, res) => {
   try {
     // Today's meals
     const mealsResult = await pool.query(
-      'SELECT * FROM meals WHERE user_id = $1 AND started_at >= $2 ORDER BY started_at ASC',
+      `SELECT m.*, r.name AS recipe_name
+       FROM meals m LEFT JOIN recipes r ON r.id = m.recipe_id
+       WHERE m.user_id = $1 AND m.started_at >= $2 ORDER BY m.started_at ASC`,
       [userId, todayISO]
     );
     const meals = mealsResult.rows;
+    const recipesResult = await pool.query('SELECT id, name FROM recipes WHERE user_id = $1 ORDER BY name', [userId]);
+    const recipes = recipesResult.rows;
 
     // Count meals today
     const mealCount = meals.length;
@@ -209,6 +257,7 @@ app.get('/', requireLogin, async (req, res) => {
       waitInfo,
       lunchLocked: isBefore1130(now),
       formatClock,
+      recipes,
     });
   } catch (err) {
     console.error(err);
@@ -276,11 +325,35 @@ app.post('/meals/start', requireLogin, async (req, res) => {
       return fail('ארוחת צהריים ניתן להתחיל רק לאחר 11:30');
     }
 
-    const insert = await pool.query(
-      'INSERT INTO meals (user_id, type, started_at) VALUES ($1, $2, $3) RETURNING *',
-      [userId, type, now.toISOString()]
+    const recipeId = await resolveRecipeId(userId, req.body.recipe_id);
+    if (recipeId === undefined) return fail('המתכון לא נמצא');
+
+    await pool.query(
+      'INSERT INTO meals (user_id, type, started_at, recipe_id) VALUES ($1, $2, $3, $4)',
+      [userId, type, now.toISOString(), recipeId]
     );
 
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
+// Link a saved recipe to a meal (or clear it)
+app.post('/meals/:id/recipe', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const mealId = parseInt(req.params.id, 10);
+  const fail = (msg) => flashAndRedirect(req, res, msg);
+  try {
+    const recipeId = await resolveRecipeId(userId, req.body.recipe_id);
+    if (recipeId === undefined) return fail('המתכון לא נמצא');
+    const r = await pool.query('UPDATE meals SET recipe_id = $1 WHERE id = $2 AND user_id = $3', [
+      recipeId,
+      mealId,
+      userId,
+    ]);
+    if (r.rowCount === 0) return fail('הארוחה לא נמצאה');
     res.redirect('/');
   } catch (err) {
     console.error(err);
@@ -346,6 +419,7 @@ app.post('/login', async (req, res) => {
     }
     req.session.userId = user.id;
     req.session.username = user.username;
+    req.session.theme = user.theme || null;
     res.redirect('/');
   } catch (err) {
     console.error(err);
@@ -461,6 +535,22 @@ app.post('/forgot-password', async (req, res) => {
   } catch (err) {
     console.error(err);
     fail('שגיאת שרת');
+  }
+});
+
+// ---------- Color theme ----------
+app.get('/account', requireLogin, (req, res) => res.redirect('/account/password'));
+
+app.post('/account/theme', requireLogin, async (req, res) => {
+  const theme = req.body.theme;
+  if (!THEME_IDS.includes(theme)) return flashAndRedirect(req, res, 'ערכת צבעים לא קיימת', '/account/password');
+  try {
+    await pool.query('UPDATE users SET theme = $1 WHERE id = $2', [theme, req.session.userId]);
+    req.session.theme = theme;
+    res.redirect('/account/password');
+  } catch (err) {
+    console.error(err);
+    flashAndRedirect(req, res, 'שגיאת שרת', '/account/password');
   }
 });
 

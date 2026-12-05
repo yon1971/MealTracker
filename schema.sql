@@ -43,3 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_meals_user_id ON meals(user_id);
 CREATE INDEX IF NOT EXISTS idx_meals_started_at ON meals(started_at);
 CREATE INDEX IF NOT EXISTS idx_recipes_user_id ON recipes(user_id);
 CREATE INDEX IF NOT EXISTS idx_recipe_ratings_recipe_id ON recipe_ratings(recipe_id);
+
+-- Added later (also applied automatically when the server starts)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS theme VARCHAR(30);
+ALTER TABLE meals ADD COLUMN IF NOT EXISTS recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL;

@@ -8,14 +8,14 @@
   <% recipes.forEach(function(r) { %>
     <div class="card" style="display:flex; flex-direction:column; gap:12px;">
       <div>
-        <h3 style="margin:0 0 6px 0; font-size:1.25rem;"><a href="/recipes/<%= r.id %>" style="color:#38bdf8; text-decoration:none;"><%= r.name %></a></h3>
-        <% if (r.description) { %><p style="margin:0; color:#94a3b8; font-size:0.95rem;"><%= r.description %></p><% } %>
+        <h3 style="margin:0 0 6px 0; font-size:1.25rem;"><a href="/recipes/<%= r.id %>" style="color:var(--accent); text-decoration:none;"><%= r.name %></a></h3>
+        <% if (r.description) { %><p style="margin:0; color:var(--muted); font-size:0.95rem;"><%= r.description %></p><% } %>
       </div>
       <div class="recipe-meta">
         <% if (r.avg_rating > 0) { %>
-          <span style="color:#fbbf24; font-weight:700;"><%= r.avg_rating.toFixed(1) %></span> ⭐ (<%= r.ratings_count %> דירוגים)
+          <span style="color:var(--star); font-weight:700;"><%= r.avg_rating.toFixed(1) %></span> ⭐ (<%= r.ratings_count %> דירוגים)
         <% } else { %>
-          <span style="color:#94a3b8;">עדין אין דירוגים</span>
+          <span style="color:var(--muted);">עדין אין דירוגים</span>
         <% } %>
       </div>
     </div>
