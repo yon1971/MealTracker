@@ -78,7 +78,7 @@ app.locals.mealTypeLabel = (type) => MEAL_TYPE_LABELS[type] || type;
 const THEMES = [
   { id: 'night', name: 'לילה כחול', colors: ['#0f172a', '#1e293b', '#38bdf8'] },
   { id: 'light', name: 'בהיר', colors: ['#f1f5f9', '#ffffff', '#0284c7'] },
-  { id: 'blush', name: 'ורוד פודרה', colors: ['#f7c6da', '#fde8f1', '#be185d'] },
+  { id: 'blush', name: 'ורוד בתיה', colors: ['#f7c6da', '#fde8f1', '#be185d'] },
   { id: 'lilac', name: 'לילך', colors: ['#f5f3ff', '#ffffff', '#8b5cf6'] },
   { id: 'rosegold', name: 'רוז גולד', colors: ['#fbf3ef', '#fffaf7', '#b76e79'] },
   { id: 'peach', name: 'אפרסק', colors: ['#fff5ef', '#ffffff', '#f97366'] },
