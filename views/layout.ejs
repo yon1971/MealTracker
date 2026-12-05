@@ -5,11 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><%= locals.title || 'MealTracker' %> | מעקב ארוחות</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#db2777">
+<meta name="apple-mobile-web-app-title" content="MealTracker">
 </head>
 <body>
   <nav class="topbar">
     <div class="container nav-inner">
-      <a href="/" class="logo">🍽️ MealTracker</a>
+      <a href="/" class="logo"><img src="/icon.svg" alt="" class="logo-icon"> MealTracker</a>
       <div class="nav-links">
         <% if (locals.user) { %>
           <a href="/">🍽️ מעקב ארוחות</a>
