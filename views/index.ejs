@@ -38,7 +38,7 @@
         </form>
       <% } %>
     </div>
-    <form action="/meals/<%= activeMeal.id %>/end" method="POST">
+    <form action="/meals/<%= activeMeal.id %>/end" method="POST" data-confirm="לסיים את <%= mealTypeLabel(activeMeal.type) %> עכשיו?" data-confirm-ok="כן, סיימתי">
       <button type="submit" class="btn-danger btn-hero">סיימתי לאכול</button>
     </form>
     <details class="fix-times">
@@ -49,7 +49,7 @@
           <input id="fix-start" type="time" name="start_time" value="<%= formatClock(new Date(activeMeal.started_at)) %>" max="<%= nowClock %>" required>
           <button type="submit" class="btn-secondary">עדכן התחלה</button>
         </form>
-        <form action="/meals/<%= activeMeal.id %>/end" method="POST" class="fix-row">
+        <form action="/meals/<%= activeMeal.id %>/end" method="POST" class="fix-row" data-confirm="לסיים את הארוחה בשעה שבחרת?" data-confirm-ok="כן, סיימתי" data-confirm-time="fix-end">
           <label for="fix-end">סיימתי לאכול ב-</label>
           <input id="fix-end" type="time" name="end_time" value="<%= nowClock %>" max="<%= nowClock %>" required>
           <button type="submit" class="btn-secondary">סיים בשעה הזו</button>

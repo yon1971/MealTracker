@@ -36,6 +36,47 @@
     <%- body %>
   </main>
 
+  <dialog id="confirm-dialog" class="confirm-dialog">
+    <form method="dialog">
+      <p id="confirm-text" class="confirm-text"></p>
+      <div class="confirm-actions">
+        <button value="ok" id="confirm-ok" class="btn-primary">אישור</button>
+        <button value="cancel" class="btn-secondary">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    // Forms with data-confirm ask before submitting
+    (function () {
+      var dialog = document.getElementById('confirm-dialog');
+      if (!dialog || !dialog.showModal) return;
+      var text = document.getElementById('confirm-text');
+      var ok = document.getElementById('confirm-ok');
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form.hasAttribute('data-confirm') || form.dataset.confirmed) return;
+        e.preventDefault();
+        var msg = form.getAttribute('data-confirm');
+        var timeId = form.getAttribute('data-confirm-time');
+        if (timeId) {
+          var input = document.getElementById(timeId);
+          if (input && input.value) msg = msg.replace('בשעה שבחרת', 'ב-' + input.value);
+        }
+        text.textContent = msg;
+        ok.textContent = form.getAttribute('data-confirm-ok') || 'אישור';
+        ok.className = form.hasAttribute('data-confirm-danger') ? 'btn-danger' : 'btn-primary';
+        dialog.returnValue = '';
+        dialog.onclose = function () {
+          if (dialog.returnValue === 'ok') {
+            form.dataset.confirmed = '1';
+            form.submit();
+          }
+        };
+        dialog.showModal();
+      });
+    })();
+  </script>
+
   <footer class="container footer">
     MealTracker &mdash; מעקב ארוחות ומתכונים
   </footer>

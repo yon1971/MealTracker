@@ -36,7 +36,7 @@
 
   <div class="edit-footer">
     <a href="/" class="btn-secondary btn-action" style="text-decoration:none;">ביטול</a>
-    <form action="/meals/<%= meal.id %>/delete" method="POST" onsubmit="return confirm('למחוק את הארוחה הזו?')">
+    <form action="/meals/<%= meal.id %>/delete" method="POST" data-confirm="למחוק את הארוחה הזו? אי אפשר לבטל את זה." data-confirm-ok="כן, מחק" data-confirm-danger>
       <button type="submit" class="btn-danger">🗑️ מחק ארוחה</button>
     </form>
   </div>
