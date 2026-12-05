@@ -594,6 +594,32 @@ button, .btn-action {
   text-decoration: underline;
 }
 
+/* Fixing times / adding a forgotten meal */
+.fix-times { margin-top: 16px; }
+.fix-times summary, .add-past summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.add-past summary { color: var(--text); font-size: 1.05rem; }
+.fix-times[open] summary { margin-bottom: 12px; }
+.fix-forms { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.fix-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.fix-row label { color: var(--text-soft); font-weight: 600; }
+.fix-row button { padding: 8px 14px; font-size: 0.9rem; }
+input[type="time"] {
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+}
+.past-form { margin-top: 16px; }
+.time-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
 /* ---------- Account / theme picker ---------- */
 .account-card { max-width: 440px; margin: 20px auto; }
 .account-wide { max-width: 640px; }

@@ -41,6 +41,21 @@
     <form action="/meals/<%= activeMeal.id %>/end" method="POST">
       <button type="submit" class="btn-danger btn-hero">סיימתי לאכול</button>
     </form>
+    <details class="fix-times">
+      <summary>שכחת ללחוץ בזמן? תקן את השעות</summary>
+      <div class="fix-forms">
+        <form action="/meals/<%= activeMeal.id %>/start-time" method="POST" class="fix-row">
+          <label for="fix-start">התחלתי לאכול ב-</label>
+          <input id="fix-start" type="time" name="start_time" value="<%= formatClock(new Date(activeMeal.started_at)) %>" max="<%= nowClock %>" required>
+          <button type="submit" class="btn-secondary">עדכן התחלה</button>
+        </form>
+        <form action="/meals/<%= activeMeal.id %>/end" method="POST" class="fix-row">
+          <label for="fix-end">סיימתי לאכול ב-</label>
+          <input id="fix-end" type="time" name="end_time" value="<%= nowClock %>" max="<%= nowClock %>" required>
+          <button type="submit" class="btn-secondary">סיים בשעה הזו</button>
+        </form>
+      </div>
+    </details>
   </section>
 
 <% } else if (blockKind === 'wait' && waitInfo) { %>
@@ -105,6 +120,45 @@
     </div>
     </form>
   </section>
+<% } %>
+
+<% if (mealCount < 3 && blockKind !== 'early') { %>
+  <details class="card add-past">
+    <summary>✍️ שכחת לרשום ארוחה? הוסף ארוחה שכבר אכלת</summary>
+    <form action="/meals/past" method="POST" class="past-form">
+      <div class="form-group">
+        <label for="past-type">סוג ארוחה</label>
+        <select id="past-type" name="type" required>
+          <option value="breakfast">🍳 ארוחת בוקר</option>
+          <option value="lunch">🥗 ארוחת צהריים</option>
+          <option value="dinner">🍲 ארוחת ערב</option>
+        </select>
+      </div>
+      <div class="time-pair">
+        <div class="form-group">
+          <label for="past-start">התחלתי ב-</label>
+          <input id="past-start" type="time" name="start_time" max="<%= nowClock %>" required>
+        </div>
+        <div class="form-group">
+          <label for="past-end">סיימתי ב-</label>
+          <input id="past-end" type="time" name="end_time" max="<%= nowClock %>" required>
+        </div>
+      </div>
+      <% if (recipes.length > 0) { %>
+        <div class="form-group">
+          <label for="past-recipe">📖 מתכון (לא חובה)</label>
+          <select id="past-recipe" name="recipe_id">
+            <option value="">בלי מתכון</option>
+            <% recipes.forEach(function(r) { %>
+              <option value="<%= r.id %>"><%= r.name %><%= r.author ? ' · ' + r.author : '' %></option>
+            <% }); %>
+          </select>
+        </div>
+      <% } %>
+      <button type="submit" class="btn-primary btn-block">הוסף ארוחה</button>
+      <p class="muted" style="margin:10px 0 0;">אפשר להוסיף ארוחות של היום בלבד. כללי הארוחות (06:00, צהריים מ-11:30, 4 שעות הפסקה) חלים גם כאן.</p>
+    </form>
+  </details>
 <% } %>
 
 <section class="card">

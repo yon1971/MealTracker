@@ -172,6 +172,54 @@ const isBefore1130 = (date) => {
   return h < 11 || (h === 11 && m < 30);
 };
 
+// "HH:MM" today (server time zone, which is Israel time on Render) -> Date, or null
+const timeToday = (hhmm, now = new Date()) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim());
+  if (!m) return null;
+  const h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  if (h > 23 || min > 59) return null;
+  const d = new Date(now);
+  d.setHours(h, min, 0, 0);
+  return d;
+};
+
+// Checks the meal rules for a meal with the given times (end null = still running).
+// Returns an error message, or null when the times are fine.
+const validateMealTimes = async (userId, { type, start, end, excludeId, now }) => {
+  if (start > now) return 'שעת ההתחלה לא יכולה להיות בעתיד';
+  if (end && end > now) return 'שעת הסיום לא יכולה להיות בעתיד';
+  if (end && end <= start) return 'שעת הסיום חייבת להיות אחרי שעת ההתחלה';
+  if (!isAfterSixAM(start)) return 'ניתן להתחיל לאכול רק לאחר 06:00 בבוקר';
+  if (type === 'lunch' && isBefore1130(start)) return 'ארוחת צהריים ניתן להתחיל רק לאחר 11:30';
+
+  const dayStart = new Date(now);
+  dayStart.setHours(0, 0, 0, 0);
+  const others = (
+    await pool.query('SELECT * FROM meals WHERE user_id = $1 AND started_at >= $2 AND id <> $3', [
+      userId,
+      dayStart.toISOString(),
+      excludeId || 0,
+    ])
+  ).rows;
+  if (!excludeId && others.length >= 3) return 'הגעת למקסימום של 3 ארוחות ביום';
+
+  const myEnd = end || now;
+  for (const o of others) {
+    const oStart = new Date(o.started_at);
+    const oEnd = o.ended_at ? new Date(o.ended_at) : now;
+    const label = `${MEAL_TYPE_LABELS[o.type] || 'ארוחה'} (${formatClock(oStart)}–${o.ended_at ? formatClock(oEnd) : 'עכשיו'})`;
+    if (start < oEnd && oStart < myEnd) return `השעות חופפות ל${label}`;
+    if (oStart <= start && start - oEnd < FOUR_HOURS_MS) {
+      return `צריך הפסקה של 4 שעות אחרי ${label}. אפשר להתחיל מ-${formatClock(new Date(oEnd.getTime() + FOUR_HOURS_MS))}`;
+    }
+    if (oStart > start && oStart - myEnd < FOUR_HOURS_MS) {
+      return `צריך הפסקה של 4 שעות לפני ${label}. הארוחה צריכה להסתיים עד ${formatClock(new Date(oStart.getTime() - FOUR_HOURS_MS))}`;
+    }
+  }
+  return null;
+};
+
 // ---------- Routes ----------
 
 // Redirect /meals to dashboard
@@ -265,6 +313,7 @@ app.get('/', requireLogin, async (req, res) => {
       lunchLocked: isBefore1130(now),
       formatClock,
       recipes,
+      nowClock: formatClock(now),
     });
   } catch (err) {
     console.error(err);
@@ -391,13 +440,74 @@ app.post('/meals/:id/end', requireLogin, async (req, res) => {
     }
 
     const startedAt = new Date(mealResult.rows[0].started_at);
-    const durationMinutes = Math.round((now - startedAt) / (1000 * 60));
+
+    // Optional: the user forgot to press "end" on time and gives the real end time
+    let endedAt = now;
+    if (req.body && req.body.end_time) {
+      endedAt = timeToday(req.body.end_time, now);
+      if (!endedAt) return fail('שעת סיום לא תקינה');
+      if (endedAt > now) return fail('שעת הסיום לא יכולה להיות בעתיד');
+      if (endedAt <= startedAt) return fail('שעת הסיום חייבת להיות אחרי שעת ההתחלה');
+    }
+    const durationMinutes = Math.round((endedAt - startedAt) / (1000 * 60));
 
     await pool.query(
       'UPDATE meals SET ended_at = $1, duration_minutes = $2 WHERE id = $3',
-      [now.toISOString(), durationMinutes, mealId]
+      [endedAt.toISOString(), durationMinutes, mealId]
     );
 
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
+// Fix the start time of a running meal (user forgot to press "start")
+app.post('/meals/:id/start-time', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const mealId = parseInt(req.params.id, 10);
+  const now = new Date();
+  const fail = (msg) => flashAndRedirect(req, res, msg);
+  try {
+    const mealResult = await pool.query(
+      'SELECT * FROM meals WHERE id = $1 AND user_id = $2 AND ended_at IS NULL',
+      [mealId, userId]
+    );
+    if (mealResult.rows.length === 0) return fail('הארוחה לא נמצאה או כבר הסתיימה');
+    const meal = mealResult.rows[0];
+    const start = timeToday(req.body.start_time, now);
+    if (!start) return fail('שעת התחלה לא תקינה');
+    const err = await validateMealTimes(userId, { type: meal.type, start, end: null, excludeId: meal.id, now });
+    if (err) return fail(err);
+    await pool.query('UPDATE meals SET started_at = $1 WHERE id = $2', [start.toISOString(), meal.id]);
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
+// Add a meal that already happened (user forgot to press start and end)
+app.post('/meals/past', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const now = new Date();
+  const fail = (msg) => flashAndRedirect(req, res, msg);
+  const { type } = req.body;
+  if (!MEAL_TYPES.includes(type)) return fail('סוג ארוחה לא תקין');
+  const start = timeToday(req.body.start_time, now);
+  const end = timeToday(req.body.end_time, now);
+  if (!start || !end) return fail('יש למלא שעת התחלה ושעת סיום');
+  try {
+    const err = await validateMealTimes(userId, { type, start, end, excludeId: null, now });
+    if (err) return fail(err);
+    const recipeId = await resolveRecipeId(userId, req.body.recipe_id);
+    if (recipeId === undefined) return fail('המתכון לא נמצא');
+    await pool.query(
+      `INSERT INTO meals (user_id, type, started_at, ended_at, duration_minutes, recipe_id)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [userId, type, start.toISOString(), end.toISOString(), Math.round((end - start) / 60000), recipeId]
+    );
     res.redirect('/');
   } catch (err) {
     console.error(err);
