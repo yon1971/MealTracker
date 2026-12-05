@@ -63,6 +63,11 @@ const flashAndRedirect = (req, res, msg, to = '/') => {
   res.redirect(to);
 };
 
+const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
+// Clock time in Israel time, e.g. "16:51"
+const formatClock = (date) =>
+  date.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jerusalem' });
+
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'];
 const MEAL_TYPE_LABELS = { breakfast: 'ארוחת בוקר', lunch: 'ארוחת צהריים', dinner: 'ארוחת ערב', snack: 'נשנוש' };
 app.locals.mealTypeLabel = (type) => MEAL_TYPE_LABELS[type] || type;
@@ -176,7 +181,8 @@ app.get('/', requireLogin, async (req, res) => {
         canStart = false;
         const hoursLeft = 4 - diffHours;
         const minLeft = Math.ceil(hoursLeft * 60);
-        startBlockReason = `יש להמתין הפסקה של 4 שעות לפחות בין ארוחות. נותרו כ-${minLeft} דקות`;
+        const nextAt = formatClock(new Date(lastEnd.getTime() + FOUR_HOURS_MS));
+        startBlockReason = `יש להמתין הפסקה של 4 שעות לפחות בין ארוחות. נותרו כ-${minLeft} דקות. ניתן להתחיל ארוחה מ-${nextAt}`;
       }
     }
 
@@ -243,7 +249,8 @@ app.post('/meals/start', requireLogin, async (req, res) => {
       const diffMs = now - lastEnd;
       const diffHours = diffMs / (1000 * 60 * 60);
       if (diffHours < 4) {
-        return fail('יש להמתין הפסקה של 4 שעות לפחות בין סיום ארוחה לתחילת הארוחה הבאה');
+        const nextAt = formatClock(new Date(lastEnd.getTime() + FOUR_HOURS_MS));
+        return fail(`יש להמתין הפסקה של 4 שעות לפחות בין סיום ארוחה לתחילת הארוחה הבאה. ניתן להתחיל ארוחה מ-${nextAt}`);
       }
     }
 
