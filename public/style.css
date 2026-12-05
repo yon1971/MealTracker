@@ -76,6 +76,7 @@
   color-scheme: light;
 }
 [data-theme="blush"] {
+  --digits: #0ea5e9;
   --ready: var(--accent);
   --bg: #fdf2f6;
   --surface: #ffffff;
@@ -434,7 +435,7 @@ button, .btn-action {
   border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
   border: 2px dashed var(--border-strong);
-  color: var(--faint);
+  color: var(--digits, var(--faint));
   font-weight: 700;
   font-size: 1rem;
 }
@@ -477,7 +478,7 @@ button, .btn-action {
   line-height: 1.1;
   margin: 4px 0 8px;
   font-variant-numeric: tabular-nums;
-  color: var(--hero);
+  color: var(--digits, var(--hero));
 }
 .hero-sub { color: var(--muted); margin-bottom: 20px; }
 .hero-recipe { margin: -8px 0 18px; }
@@ -506,7 +507,7 @@ button, .btn-action {
   color: var(--text-soft);
   font-size: 0.85rem;
 }
-#countdown { color: var(--warn); font-weight: 700; }
+#countdown { color: var(--digits, var(--warn)); font-weight: 700; }
 
 .meal-choices {
   display: grid;
