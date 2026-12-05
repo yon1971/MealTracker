@@ -1,6 +1,6 @@
 {
   "name": "mealtracker",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "Meal tracking site with start/end meals, recipes, ratings, and login. Connected to Neon PostgreSQL.",
   "main": "server.js",
   "scripts": {
