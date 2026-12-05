@@ -19,6 +19,10 @@
     <label>הוראות הכנה</label>
     <textarea name="instructions"><%= (recipe && recipe.instructions) || '' %></textarea>
   </div>
+  <label class="check-row">
+    <input type="checkbox" name="is_public" <%= (!recipe || recipe.is_public === 'on' || recipe.is_public === true) ? 'checked' : '' %>>
+    🌍 שתף את המתכון עם כל המשתמשים
+  </label>
   <button type="submit" class="btn-primary btn-block"><%= recipe ? 'שמור שינויים' : 'צור מתכון' %></button>
 </form>
 <% if (recipe) { %>

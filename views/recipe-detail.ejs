@@ -4,8 +4,16 @@
   <div>
     <h2 style="margin:0 0 8px 0;"><%= recipe.name %></h2>
     <div class="recipe-meta">
+      <% if (!isOwner) { %><span class="badge">👩‍🍳 <%= recipe.author %></span><% } %>
       נוצר ב: <%= new Date(recipe.created_at).toLocaleDateString('he-IL') %>
     </div>
+    <% if (isOwner) { %>
+      <form action="/recipes/<%= recipe.id %>/share" method="POST" class="share-box">
+        <span><%= recipe.is_public ? '🌍 המתכון משותף עם כל המשתמשים' : '🔒 המתכון פרטי, רק את/ה רואה אותו' %></span>
+        <input type="hidden" name="is_public" value="<%= recipe.is_public ? 'false' : 'true' %>">
+        <button type="submit" class="btn-secondary"><%= recipe.is_public ? 'הפוך לפרטי' : 'שתף עם כולם' %></button>
+      </form>
+    <% } %>
     <% if (recipe.description) { %>
       <p style="white-space:pre-line;"><%= recipe.description %></p>
     <% } %>

@@ -134,6 +134,7 @@ const issueRecoveryCode = async (userId) => {
     'ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_code_hash VARCHAR(255)',
     'ALTER TABLE users ADD COLUMN IF NOT EXISTS theme VARCHAR(30)',
     'ALTER TABLE meals ADD COLUMN IF NOT EXISTS recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL',
+    'ALTER TABLE recipes ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT TRUE',
   ];
   for (const sql of migrations) {
     try {
@@ -149,7 +150,7 @@ const resolveRecipeId = async (userId, raw) => {
   if (raw === undefined || raw === null || raw === '') return null;
   const id = parseInt(raw, 10);
   if (!id) return undefined;
-  const r = await pool.query('SELECT id FROM recipes WHERE id = $1 AND user_id = $2', [id, userId]);
+  const r = await pool.query('SELECT id FROM recipes WHERE id = $1 AND (user_id = $2 OR is_public)', [id, userId]);
   return r.rows.length ? id : undefined;
 };
 
@@ -194,7 +195,13 @@ app.get('/', requireLogin, async (req, res) => {
       [userId, todayISO]
     );
     const meals = mealsResult.rows;
-    const recipesResult = await pool.query('SELECT id, name FROM recipes WHERE user_id = $1 ORDER BY name', [userId]);
+    const recipesResult = await pool.query(
+      `SELECT r.id, r.name, CASE WHEN r.user_id = $1 THEN NULL ELSE u.username END AS author
+       FROM recipes r JOIN users u ON u.id = r.user_id
+       WHERE r.user_id = $1 OR r.is_public
+       ORDER BY (r.user_id = $1) DESC, r.name`,
+      [userId]
+    );
     const recipes = recipesResult.rows;
 
     // Count meals today
@@ -566,17 +573,22 @@ app.get('/recipes', requireLogin, async (req, res) => {
   const userId = req.session.userId;
   try {
     const recipesResult = await pool.query(
-      `SELECT r.*, 
-              COALESCE(AVG(rr.rating), 0) AS avg_rating,
-              COUNT(rr.id) AS ratings_count
+      `SELECT r.*, u.username AS author,
+              COALESCE(AVG(rr.rating), 0)::float AS avg_rating,
+              COUNT(rr.id)::int AS ratings_count
        FROM recipes r
+       JOIN users u ON u.id = r.user_id
        LEFT JOIN recipe_ratings rr ON rr.recipe_id = r.id
-       WHERE r.user_id = $1
-       GROUP BY r.id
+       WHERE r.user_id = $1 OR r.is_public
+       GROUP BY r.id, u.username
        ORDER BY r.created_at DESC`,
       [userId]
     );
-    res.render('recipes', { recipes: recipesResult.rows });
+    const all = recipesResult.rows;
+    res.render('recipes', {
+      myRecipes: all.filter((r) => r.user_id === userId),
+      sharedRecipes: all.filter((r) => r.user_id !== userId),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).send('שגיאת שרת');
@@ -590,13 +602,14 @@ app.get('/recipes/new', requireLogin, (req, res) => {
 app.post('/recipes', requireLogin, async (req, res) => {
   const userId = req.session.userId;
   const { name, description, ingredients, instructions } = req.body;
+  const isPublic = req.body.is_public === 'on';
   if (!name) {
     return res.render('recipe-form', { recipe: req.body, error: 'יש למלא שם מתכון' });
   }
   try {
     await pool.query(
-      'INSERT INTO recipes (user_id, name, description, ingredients, instructions) VALUES ($1, $2, $3, $4, $5)',
-      [userId, name, description, ingredients, instructions]
+      'INSERT INTO recipes (user_id, name, description, ingredients, instructions, is_public) VALUES ($1, $2, $3, $4, $5, $6)',
+      [userId, name, description, ingredients, instructions, isPublic]
     );
     res.redirect('/recipes');
   } catch (err) {
@@ -610,13 +623,14 @@ app.get('/recipes/:id', requireLogin, async (req, res) => {
   const recipeId = parseInt(req.params.id, 10);
   try {
     const recipeResult = await pool.query(
-      `SELECT r.*, 
-              COALESCE(AVG(rr.rating), 0) AS avg_rating,
-              COUNT(rr.id) AS ratings_count
+      `SELECT r.*, u.username AS author,
+              COALESCE(AVG(rr.rating), 0)::float AS avg_rating,
+              COUNT(rr.id)::int AS ratings_count
        FROM recipes r
+       JOIN users u ON u.id = r.user_id
        LEFT JOIN recipe_ratings rr ON rr.recipe_id = r.id
-       WHERE r.id = $1 AND r.user_id = $2
-       GROUP BY r.id`,
+       WHERE r.id = $1 AND (r.user_id = $2 OR r.is_public)
+       GROUP BY r.id, u.username`,
       [recipeId, userId]
     );
     if (recipeResult.rows.length === 0) {
@@ -631,7 +645,7 @@ app.get('/recipes/:id', requireLogin, async (req, res) => {
     );
     const userRating = ratingResult.rows.length > 0 ? ratingResult.rows[0].rating : null;
 
-    res.render('recipe-detail', { recipe, userRating });
+    res.render('recipe-detail', { recipe, userRating, isOwner: recipe.user_id === userId });
   } catch (err) {
     console.error(err);
     res.status(500).send('שגיאת שרת');
@@ -647,6 +661,11 @@ app.post('/recipes/:id/rate', requireLogin, async (req, res) => {
     return res.status(400).json({ error: 'דירוג חייב להיות בין 1 ל-5' });
   }
   try {
+    const visible = await pool.query('SELECT id FROM recipes WHERE id = $1 AND (user_id = $2 OR is_public)', [
+      recipeId,
+      userId,
+    ]);
+    if (visible.rows.length === 0) return res.status(404).json({ error: 'מתכון לא נמצא' });
     await pool.query(
       `INSERT INTO recipe_ratings (recipe_id, user_id, rating) VALUES ($1, $2, $3)
        ON CONFLICT (recipe_id, user_id) DO UPDATE SET rating = $3, created_at = NOW()`,
@@ -656,6 +675,23 @@ app.post('/recipes/:id/rate', requireLogin, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// Share / unshare a recipe with everyone (owner only)
+app.post('/recipes/:id/share', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const recipeId = parseInt(req.params.id, 10);
+  try {
+    await pool.query('UPDATE recipes SET is_public = $1 WHERE id = $2 AND user_id = $3', [
+      req.body.is_public === 'true',
+      recipeId,
+      userId,
+    ]);
+    res.redirect(`/recipes/${recipeId}`);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('שגיאת שרת');
   }
 });
 

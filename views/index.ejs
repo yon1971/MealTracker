@@ -31,7 +31,7 @@
           <select id="active-recipe" name="recipe_id" class="select" onchange="this.form.submit()">
             <option value="">בלי מתכון</option>
             <% recipes.forEach(function(r) { %>
-              <option value="<%= r.id %>" <%= activeMeal.recipe_id === r.id ? 'selected' : '' %>><%= r.name %></option>
+              <option value="<%= r.id %>" <%= activeMeal.recipe_id === r.id ? 'selected' : '' %>><%= r.name %><%= r.author ? ' · ' + r.author : '' %></option>
             <% }); %>
           </select>
           <noscript><button type="submit" class="btn-secondary">שמור</button></noscript>
@@ -84,7 +84,7 @@
         <select id="start-recipe" name="recipe_id" class="select">
           <option value="">בלי מתכון</option>
           <% recipes.forEach(function(r) { %>
-            <option value="<%= r.id %>"><%= r.name %></option>
+            <option value="<%= r.id %>"><%= r.name %><%= r.author ? ' · ' + r.author : '' %></option>
           <% }); %>
         </select>
       </div>
@@ -132,7 +132,7 @@
                   <select name="recipe_id" class="select" onchange="this.form.submit()" aria-label="שייך מתכון">
                     <option value="">📖 שייך מתכון…</option>
                     <% recipes.forEach(function(r) { %>
-                      <option value="<%= r.id %>"><%= r.name %></option>
+                      <option value="<%= r.id %>"><%= r.name %><%= r.author ? ' · ' + r.author : '' %></option>
                     <% }); %>
                   </select>
                 </form>
