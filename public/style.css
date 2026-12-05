@@ -294,6 +294,8 @@ a { color: var(--accent); }
   padding-bottom: 24px;
 }
 
+.footer .version { margin-top: 4px; font-size: 0.75rem; opacity: 0.8; direction: rtl; }
+
 /* Cards */
 .card {
   background: var(--surface);

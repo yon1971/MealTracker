@@ -9,6 +9,8 @@ const expressLayouts = require('express-ejs-layouts');
 const path = require('path');
 
 const app = express();
+// Shown in the site footer; bump "version" in package.json with each release
+app.locals.appVersion = require('./package.json').version;
 const PORT = process.env.PORT || 3000;
 
 // Render (and most hosts) terminate HTTPS at a proxy; trust it so secure session cookies work
