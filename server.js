@@ -65,6 +65,28 @@ const requireLogin = (req, res, next) => {
 const hashPassword = (password) => bcrypt.hash(password, 10);
 const comparePassword = (plain, hash) => bcrypt.compare(plain, hash);
 
+// ---------- Recovery codes (password reset without email) ----------
+const crypto = require('crypto');
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
+const normalizeCode = (code) => String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const generateRecoveryCode = () => {
+  const bytes = crypto.randomBytes(16);
+  let raw = '';
+  for (let i = 0; i < 16; i++) raw += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  return raw.match(/.{4}/g).join('-');
+};
+// Creates a new code for the user, stores only its hash, and returns the plain code to show once
+const issueRecoveryCode = async (userId) => {
+  const code = generateRecoveryCode();
+  const hash = await bcrypt.hash(normalizeCode(code), 10);
+  await pool.query('UPDATE users SET recovery_code_hash = $1 WHERE id = $2', [hash, userId]);
+  return code;
+};
+
+pool
+  .query('ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_code_hash VARCHAR(255)')
+  .catch((err) => console.error('Could not add recovery_code_hash column:', err.message));
+
 // ---------- Validation helpers ----------
 const isAfterSixAM = (date) => {
   const h = date.getHours();
@@ -303,8 +325,16 @@ app.post('/register', async (req, res) => {
       return res.render('register', { error: 'שם משתמש זה תפוס כבר' });
     }
     const hash = await hashPassword(password);
-    await pool.query('INSERT INTO users (username, password_hash) VALUES ($1, $2)', [username, hash]);
-    res.redirect('/login');
+    const inserted = await pool.query(
+      'INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id',
+      [username, hash]
+    );
+    const userId = inserted.rows[0].id;
+    const code = await issueRecoveryCode(userId);
+    req.session.userId = userId;
+    req.session.username = username;
+    res.locals.user = { id: userId, username };
+    res.render('recovery-code', { code, intro: 'החשבון נוצר בהצלחה!', next: '/' });
   } catch (err) {
     console.error(err);
     res.render('register', { error: 'שגיאת שרת' });
@@ -330,6 +360,57 @@ app.post('/account/password', requireLogin, async (req, res) => {
     const hash = await hashPassword(newPassword);
     await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.session.userId]);
     res.render('change-password', { error: null, success: 'הסיסמה עודכנה בהצלחה' });
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
+// New recovery code for a signed-in user (needs current password)
+app.post('/account/recovery-code', requireLogin, async (req, res) => {
+  const fail = (error) => res.render('change-password', { error, success: null });
+  try {
+    const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.session.userId]);
+    if (result.rows.length === 0) return res.redirect('/login');
+    const ok = await comparePassword(req.body.currentPassword || '', result.rows[0].password_hash);
+    if (!ok) return fail('הסיסמה הנוכחית שגויה');
+    const code = await issueRecoveryCode(req.session.userId);
+    res.render('recovery-code', { code, intro: 'נוצר קוד שחזור חדש. הקוד הקודם כבר לא תקף.', next: '/' });
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
+// ---------- Forgot password (username + recovery code) ----------
+app.get('/forgot-password', (req, res) => {
+  if (req.session.userId) return res.redirect('/account/password');
+  res.render('forgot-password', { error: null });
+});
+
+app.post('/forgot-password', async (req, res) => {
+  const { username, code, newPassword, confirmPassword } = req.body;
+  const fail = (error) => res.render('forgot-password', { error });
+  if (!username || !code || !newPassword) return fail('יש למלא את כל השדות');
+  if (newPassword.length < 6) return fail('הסיסמה צריכה להיות באורך 6 תווים לפחות');
+  if (newPassword !== confirmPassword) return fail('הסיסמאות החדשות אינן תואמות');
+  try {
+    const result = await pool.query('SELECT id, username, recovery_code_hash FROM users WHERE username = $1', [username]);
+    const user = result.rows[0];
+    const ok = user && user.recovery_code_hash && (await bcrypt.compare(normalizeCode(code), user.recovery_code_hash));
+    if (!ok) return fail('שם משתמש או קוד שחזור שגויים');
+    const hash = await hashPassword(newPassword);
+    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, user.id]);
+    // The used code is replaced right away, so each code works only once
+    const nextCode = await issueRecoveryCode(user.id);
+    req.session.userId = user.id;
+    req.session.username = user.username;
+    res.locals.user = { id: user.id, username: user.username };
+    res.render('recovery-code', {
+      code: nextCode,
+      intro: 'הסיסמה אופסה בהצלחה. הקוד שהשתמשת בו כבר לא תקף, הנה קוד שחזור חדש:',
+      next: '/',
+    });
   } catch (err) {
     console.error(err);
     fail('שגיאת שרת');
