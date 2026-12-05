@@ -1,0 +1,26 @@
+<% layout('layout') -%>
+<% title = 'מתכונים'; %>
+
+<h2>המתכונים שלי</h2>
+
+<a href="/recipes/new" class="btn-primary btn-block" style="margin-bottom: 16px;">הוסף מתכון חדש</a>
+
+<% if (recipes && recipes.length > 0) { %>
+  <% recipes.forEach(function(r) { %>
+    <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+      <div>
+        <h3 style="margin:0 0 6px 0; font-size:1.25rem;"><a href="/recipes/<%= r.id %>" style="color:#38bdf8; text-decoration:none;"><%= r.name %></a></h3>
+        <% if (r.description) { %><p style="margin:0; color:#94a3b8; font-size:0.95rem;"><%= r.description %></p><% } %>
+      </div>
+      <div class="recipe-meta">
+        <% if (r.avg_rating > 0) { %>
+          <span style="color:#fbbf24; font-weight:700;"><%= r.avg_rating.toFixed(1) %></span> ⭐ (<%= r.ratings_count %> דירוגים)
+        <% } else { %>
+          <span style="color:#94a3b8;">עדין אין דירוגים</span>
+        <% } %>
+      </div>
+    </div>
+  <% }); %>
+<% } else { %>
+  <div class="empty">עדיין אין לך מתכונים. הוסף מתכון ראשון!</div>
+<% } %>

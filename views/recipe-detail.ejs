@@ -1,0 +1,68 @@
+<% layout('layout') -%>
+<% title = recipe.name; %>
+
+<div style="display:flex; flex-direction:column; gap:16px; align-items:flex-start;">
+  <div>
+    <h2 style="margin:0 0 8px 0;"><%= recipe.name %></h2>
+    <div class="recipe-meta">
+      נוצר ב: <%= new Date(recipe.created_at).toLocaleDateString('he-IL') %>
+    </div>
+    <% if (recipe.description) { %>
+      <p style="white-space:pre-line;"><%= recipe.description %></p>
+    <% } %>
+    <% if (recipe.ingredients) { %>
+      <h3 style="color:#38bdf8; margin-top:16px;">מרכיבים</h3>
+      <p style="white-space:pre-line;"><%= recipe.ingredients %></p>
+    <% } %>
+    <% if (recipe.instructions) { %>
+      <h3 style="color:#38bdf8; margin-top:16px;">הוראות הכנה</h3>
+      <p style="white-space:pre-line;"><%= recipe.instructions %></p>
+    <% } %>
+  </div>
+
+  <div class="card" style="max-width: 400px; width:100%;">
+    <h3 style="margin-top:0;">דירוג המתכון</h3>
+    <% if (recipe.avg_rating > 0) { %>
+      <div style="font-size:2rem; color:#fbbf24; font-weight:bold;"><%= recipe.avg_rating.toFixed(1) %></div>
+      <div style="color:#94a3b8; font-size:0.9rem;"><%= recipe.ratings_count %> דירוגים</div>
+    <% } else { %>
+      <div style="color:#94a3b8;">עדיין אין דירוגים למתכון זה</div>
+    <% } %>
+
+    <div class="rating-stars" style="margin-top:14px;">
+      <% for (let i = 5; i >= 1; i--) { %>
+        <input type="radio" id="star<%= i %>" name="rating" value="<%= i %>" <%= userRating === i ? 'checked' : '' %>>
+        <label for="star<%= i %>">★</label>
+      <% } %>
+    </div>
+    <% if (userRating) { %>
+      <div class="my-rating">דירגת את המתכון ב-<%= userRating %> כוכבים</div>
+    <% } %>
+  </div>
+
+  <a href="/recipes" class="btn-secondary">חזרה לרשימת המתכונים</a>
+</div>
+
+<script>
+  // Handle star rating submission via AJAX
+  const radios = document.querySelectorAll('.rating-stars input');
+  radios.forEach(radio => {
+    radio.addEventListener('change', function() {
+      const rating = this.value;
+      fetch('/recipes/<%= recipe.id %>/rate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'rating=' + encodeURIComponent(rating)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          location.reload();
+        } else {
+          alert(data.error || 'שגיאה בשמירת הדירוג');
+        }
+      })
+      .catch(() => alert('שגיאה בשמירת הדירוג'));
+    });
+  });
+</script>

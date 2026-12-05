@@ -1,0 +1,438 @@
+require('dotenv').config();
+const express = require('express');
+const session = require('express-session');
+const pg = require('pg');
+const pgSession = require('connect-pg-simple')(session);
+const bcrypt = require('bcrypt');
+const methodOverride = require('method-override');
+const expressLayouts = require('express-ejs-layouts');
+const path = require('path');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ---------- Database (Neon PostgreSQL) ----------
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
+});
+
+// ---------- Session store (PostgreSQL) ----------
+app.use(
+  session({
+    store: new pgSession({
+      pool,
+      tableName: 'sessions',
+      createTableIfMissing: true,
+    }),
+    secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+    },
+  })
+);
+
+// ---------- Middleware ----------
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(methodOverride('_method'));
+app.use(express.static(path.join(__dirname, 'public')));
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.set('layout', 'layout');
+app.use(expressLayouts);
+
+// Make user available in all templates
+app.use((req, res, next) => {
+  res.locals.user = req.session.userId ? { id: req.session.userId, username: req.session.username } : null;
+  next();
+});
+
+// ---------- Auth helpers ----------
+const requireLogin = (req, res, next) => {
+  if (!req.session.userId) return res.redirect('/login');
+  next();
+};
+
+const hashPassword = (password) => bcrypt.hash(password, 10);
+const comparePassword = (plain, hash) => bcrypt.compare(plain, hash);
+
+// ---------- Validation helpers ----------
+const isAfterSixAM = (date) => {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  return h > 6 || (h === 6 && m >= 0);
+};
+
+const isBeforeMidnight = (date) => {
+  // Must finish before 00:00 (midnight). Same day only.
+  return date.getHours() < 24; // always true, but we check date boundary separately
+};
+
+const isBefore1130 = (date) => {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  return h < 11 || (h === 11 && m < 30);
+};
+
+// ---------- Routes ----------
+
+// Redirect /meals to dashboard
+app.get('/meals', requireLogin, (req, res) => {
+  res.redirect('/');
+});
+
+// Home / dashboard
+app.get('/', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayISO = today.toISOString();
+
+  try {
+    // Today's meals
+    const mealsResult = await pool.query(
+      'SELECT * FROM meals WHERE user_id = $1 AND started_at >= $2 ORDER BY started_at ASC',
+      [userId, todayISO]
+    );
+    const meals = mealsResult.rows;
+
+    // Count meals today
+    const mealCount = meals.length;
+
+    // Active meal (started, not ended)
+    const activeMeal = meals.find((m) => !m.ended_at);
+
+    // Last ended meal (for 4-hour break calculation)
+    const endedMeals = meals.filter((m) => m.ended_at);
+    const lastEnded = endedMeals.length > 0 ? endedMeals[endedMeals.length - 1] : null;
+
+    // Can start a new meal?
+    const now = new Date();
+    let canStart = true;
+    let startBlockReason = '';
+
+    if (!isAfterSixAM(now)) {
+      canStart = false;
+      startBlockReason = 'ניתן להתחיל לאכול רק לאחר 06:00 בבוקר';
+    } else if (mealCount >= 3) {
+      canStart = false;
+      startBlockReason = 'הגעת למקסימום של 3 ארוחות ביום';
+    } else if (activeMeal) {
+      canStart = false;
+      startBlockReason = 'יש לך ארוחה פעילה כרגע, יש לסיים אותה קודם';
+    } else if (lastEnded) {
+      const lastEnd = new Date(lastEnded.ended_at);
+      const diffMs = now - lastEnd;
+      const diffHours = diffMs / (1000 * 60 * 60);
+      if (diffHours < 4) {
+        canStart = false;
+        const hoursLeft = 4 - diffHours;
+        const minLeft = Math.ceil(hoursLeft * 60);
+        startBlockReason = `יש להמתין הפסקה של 4 שעות לפחות בין ארוחות. נותרו כ-${minLeft} דקות`;
+      }
+    }
+
+    res.render('index', {
+      meals,
+      activeMeal,
+      mealCount,
+      canStart,
+      startBlockReason,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('שגיאת שרת');
+  }
+});
+
+// Start a meal
+app.post('/meals/start', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const { type } = req.body;
+  const now = new Date();
+
+  // Validation: after 06:00
+  if (!isAfterSixAM(now)) {
+    return res.status(400).json({ error: 'ניתן להתחיל לאכול רק לאחר 06:00 בבוקר' });
+  }
+
+  try {
+    // Count today's meals
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayISO = today.toISOString();
+    const countResult = await pool.query(
+      'SELECT COUNT(*) FROM meals WHERE user_id = $1 AND started_at >= $2',
+      [userId, todayISO]
+    );
+    const mealCount = parseInt(countResult.rows[0].count, 10);
+
+    if (mealCount >= 3) {
+      return res.status(400).json({ error: 'הגעת למקסימום של 3 ארוחות ביום' });
+    }
+
+    // Check active meal
+    const activeResult = await pool.query(
+      'SELECT * FROM meals WHERE user_id = $1 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1',
+      [userId]
+    );
+    if (activeResult.rows.length > 0) {
+      return res.status(400).json({ error: 'יש כבר ארוחה פעילה, יש לסיים אותה קודם' });
+    }
+
+    // Check 4-hour break from last ended meal
+    const lastResult = await pool.query(
+      'SELECT * FROM meals WHERE user_id = $1 AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1',
+      [userId]
+    );
+    if (lastResult.rows.length > 0) {
+      const lastEnd = new Date(lastResult.rows[0].ended_at);
+      const diffMs = now - lastEnd;
+      const diffHours = diffMs / (1000 * 60 * 60);
+      if (diffHours < 4) {
+        return res.status(400).json({ error: 'יש להמתין הפסקה של 4 שעות לפחות בין סיום ארוחה לתחילת הארוחה הבאה' });
+      }
+    }
+
+    // Lunch cannot start before 11:30
+    if (type === 'lunch' && isBefore1130(now)) {
+      return res.status(400).json({ error: 'ארוחת צהריים ניתן להתחיל רק לאחר 11:30' });
+    }
+
+    const insert = await pool.query(
+      'INSERT INTO meals (user_id, type, started_at) VALUES ($1, $2, $3) RETURNING *',
+      [userId, type, now.toISOString()]
+    );
+
+    res.json({ success: true, meal: insert.rows[0] });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// End a meal
+app.post('/meals/:id/end', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const mealId = parseInt(req.params.id, 10);
+  const now = new Date();
+
+  // Must finish before 00:00 (midnight)
+  if (now.getHours() === 0 && now.getMinutes() === 0 && now.getSeconds() === 0) {
+    // exactly midnight - not allowed
+    return res.status(400).json({ error: 'יש לסיים את הארוחה לפני חצות (00:00)' });
+  }
+
+  try {
+    const mealResult = await pool.query(
+      'SELECT * FROM meals WHERE id = $1 AND user_id = $2 AND ended_at IS NULL',
+      [mealId, userId]
+    );
+    if (mealResult.rows.length === 0) {
+      return res.status(404).json({ error: 'הארוחה לא נמצאה או כבר הסתיימה' });
+    }
+
+    const startedAt = new Date(mealResult.rows[0].started_at);
+    const durationMinutes = Math.round((now - startedAt) / (1000 * 60));
+
+    await pool.query(
+      'UPDATE meals SET ended_at = $1, duration_minutes = $2 WHERE id = $3',
+      [now.toISOString(), durationMinutes, mealId]
+    );
+
+    res.json({ success: true, endedAt: now.toISOString(), durationMinutes });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// ---------- Auth routes ----------
+
+app.get('/login', (req, res) => {
+  if (req.session.userId) return res.redirect('/');
+  res.render('login', { error: null });
+});
+
+app.post('/login', async (req, res) => {
+  const { username, password } = req.body;
+  try {
+    const result = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
+    if (result.rows.length === 0) {
+      return res.render('login', { error: 'שם משתמש או סיסמה שגויים' });
+    }
+    const user = result.rows[0];
+    const match = await comparePassword(password, user.password_hash);
+    if (!match) {
+      return res.render('login', { error: 'שם משתמש או סיסמה שגויים' });
+    }
+    req.session.userId = user.id;
+    req.session.username = user.username;
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    res.render('login', { error: 'שגיאת שרת' });
+  }
+});
+
+app.get('/register', (req, res) => {
+  if (req.session.userId) return res.redirect('/');
+  res.render('register', { error: null });
+});
+
+app.post('/register', async (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.render('register', { error: 'יש למלא שם משתמש וסיסמה' });
+  }
+  if (password.length < 6) {
+    return res.render('register', { error: 'הסיסמה צריכה להיות באורך 6 תווים לפחות' });
+  }
+  try {
+    const existing = await pool.query('SELECT id FROM users WHERE username = $1', [username]);
+    if (existing.rows.length > 0) {
+      return res.render('register', { error: 'שם משתמש זה תפוס כבר' });
+    }
+    const hash = await hashPassword(password);
+    await pool.query('INSERT INTO users (username, password_hash) VALUES ($1, $2)', [username, hash]);
+    res.redirect('/login');
+  } catch (err) {
+    console.error(err);
+    res.render('register', { error: 'שגיאת שרת' });
+  }
+});
+
+app.post('/logout', (req, res) => {
+  req.session.destroy(() => {
+    res.redirect('/login');
+  });
+});
+
+// ---------- Recipes ----------
+
+app.get('/recipes', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  try {
+    const recipesResult = await pool.query(
+      `SELECT r.*, 
+              COALESCE(AVG(rr.rating), 0) AS avg_rating,
+              COUNT(rr.id) AS ratings_count
+       FROM recipes r
+       LEFT JOIN recipe_ratings rr ON rr.recipe_id = r.id
+       WHERE r.user_id = $1
+       GROUP BY r.id
+       ORDER BY r.created_at DESC`,
+      [userId]
+    );
+    res.render('recipes', { recipes: recipesResult.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('שגיאת שרת');
+  }
+});
+
+app.get('/recipes/new', requireLogin, (req, res) => {
+  res.render('recipe-form', { recipe: null, error: null });
+});
+
+app.post('/recipes', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const { name, description, ingredients, instructions } = req.body;
+  if (!name) {
+    return res.render('recipe-form', { recipe: req.body, error: 'יש למלא שם מתכון' });
+  }
+  try {
+    await pool.query(
+      'INSERT INTO recipes (user_id, name, description, ingredients, instructions) VALUES ($1, $2, $3, $4, $5)',
+      [userId, name, description, ingredients, instructions]
+    );
+    res.redirect('/recipes');
+  } catch (err) {
+    console.error(err);
+    res.render('recipe-form', { recipe: req.body, error: 'שגיאת שרת' });
+  }
+});
+
+app.get('/recipes/:id', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const recipeId = parseInt(req.params.id, 10);
+  try {
+    const recipeResult = await pool.query(
+      `SELECT r.*, 
+              COALESCE(AVG(rr.rating), 0) AS avg_rating,
+              COUNT(rr.id) AS ratings_count
+       FROM recipes r
+       LEFT JOIN recipe_ratings rr ON rr.recipe_id = r.id
+       WHERE r.id = $1 AND r.user_id = $2
+       GROUP BY r.id`,
+      [recipeId, userId]
+    );
+    if (recipeResult.rows.length === 0) {
+      return res.status(404).send('מתכון לא נמצא');
+    }
+    const recipe = recipeResult.rows[0];
+
+    // Did current user rate this recipe?
+    const ratingResult = await pool.query(
+      'SELECT rating FROM recipe_ratings WHERE recipe_id = $1 AND user_id = $2',
+      [recipeId, userId]
+    );
+    const userRating = ratingResult.rows.length > 0 ? ratingResult.rows[0].rating : null;
+
+    res.render('recipe-detail', { recipe, userRating });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('שגיאת שרת');
+  }
+});
+
+app.post('/recipes/:id/rate', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const recipeId = parseInt(req.params.id, 10);
+  const { rating } = req.body;
+  const r = parseInt(rating, 10);
+  if (!r || r < 1 || r > 5) {
+    return res.status(400).json({ error: 'דירוג חייב להיות בין 1 ל-5' });
+  }
+  try {
+    await pool.query(
+      `INSERT INTO recipe_ratings (recipe_id, user_id, rating) VALUES ($1, $2, $3)
+       ON CONFLICT (recipe_id, user_id) DO UPDATE SET rating = $3, created_at = NOW()`,
+      [recipeId, userId, r]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// Delete a recipe
+app.delete('/recipes/:id', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const recipeId = parseInt(req.params.id, 10);
+  try {
+    const result = await pool.query(
+      'DELETE FROM recipes WHERE id = $1 AND user_id = $2 RETURNING id',
+      [recipeId, userId]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).send('מתכון לא נמצא');
+    }
+    res.redirect('/recipes');
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('שגיאת שרת');
+  }
+});
+
+// ---------- Start server ----------
+app.listen(PORT, () => {
+  console.log(`MealTracker running on http://localhost:${PORT}`);
+});

@@ -1,0 +1,29 @@
+<% layout('layout') -%>
+<% title = recipe ? 'ערוך מתכון' : 'מתכון חדש'; %>
+
+<h2><%= recipe ? 'ערוך מתכון' : 'הוסף מתכון חדש' %></h2>
+
+<form action="/recipes" method="POST" style="display:flex; flex-direction:column; gap:14px;">
+  <div class="form-group">
+    <label>שם המתכון</label>
+    <input type="text" name="name" value="<%= (recipe && recipe.name) || '' %>" required>
+  </div>
+  <div class="form-group">
+    <label>תיאור</label>
+    <textarea name="description"><%= (recipe && recipe.description) || '' %></textarea>
+  </div>
+  <div class="form-group">
+    <label>מרכיבים</label>
+    <textarea name="ingredients"><%= (recipe && recipe.ingredients) || '' %></textarea>
+  </div>
+  <div class="form-group">
+    <label>הוראות הכנה</label>
+    <textarea name="instructions"><%= (recipe && recipe.instructions) || '' %></textarea>
+  </div>
+  <button type="submit" class="btn-primary btn-block"><%= recipe ? 'שמור שינויים' : 'צור מתכון' %></button>
+</form>
+<% if (recipe) { %>
+  <form action="/recipes/<%= recipe.id %>?_method=DELETE" method="POST" style="display:inline; margin-top:10px;">
+    <button type="submit" class="btn-danger" onclick="return confirm('האם למחוק את המתכון הזה?')">מחק מתכון</button>
+  </form>
+<% } %>

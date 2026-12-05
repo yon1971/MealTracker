@@ -1,0 +1,67 @@
+<% layout('layout') -%>
+<% title = 'לוח בקרה - מעקב ארוחות'; %>
+
+<h2>לוח בקרה – ארוחות היום</h2>
+
+<div class="status-row">
+  <div class="status-chip <%= canStart ? 'status-ok' : 'status-wait' %>">
+    <%= canStart ? '✓ ניתן להתחיל ארוחה חדשה' : '✕ ' + (startBlockReason || 'לא ניתן להתחיל ארוחה כרגע') %>
+  </div>
+  <div class="status-chip status-info">
+    ארוחות היום: <strong><%= mealCount %> / 3</strong>
+  </div>
+</div>
+
+<% if (activeMeal) { %>
+  <div class="card">
+    <h2>ארוחה פעילה כרגע</h2>
+    <p><strong>סוג:</strong> <%= activeMeal.type %></p>
+    <p><strong>החלה ב:</strong> <%= new Date(activeMeal.started_at).toLocaleString('he-IL') %></p>
+    <form action="/meals/<%= activeMeal.id %>/end" method="POST" style="display:inline;">
+      <button type="submit" class="btn-danger btn-block">סיים ארוחה</button>
+    </form>
+  </div>
+<% } else if (canStart) { %>
+  <div class="card">
+    <h2>התחל ארוחה חדשה</h2>
+    <p>בחר את סוג הארוחה שאתה מתחיל כעת:</p>
+    <form action="/meals/start" method="POST" style="display:flex; flex-direction:column; gap:10px;">
+      <button type="submit" name="type" value="breakfast" class="btn-primary btn-block">ארוחת בוקר</button>
+      <button type="submit" name="type" value="lunch" class="btn-primary btn-block">ארוחת צהריים</button>
+      <button type="submit" name="type" value="dinner" class="btn-primary btn-block">ארוחת ערב</button>
+      <button type="submit" name="type" value="snack" class="btn-primary btn-block">נשנוש</button>
+    </form>
+  </div>
+<% } else { %>
+  <div class="card">
+    <h2>לא ניתן להתחיל ארוחה כרגע</h2>
+    <p><%= startBlockReason || 'נא להמתין ולנסות שוב מאוחר יותר.' %></p>
+  </div>
+<% } %>
+
+<% if (meals.length > 0) { %>
+  <div class="card">
+    <h2>היסטוריית ארוחות היום</h2>
+    <% meals.forEach(function(m) { %>
+      <div class="meal-item">
+        <div class="info">
+          <div class="type"><%= m.type %></div>
+          <div class="times">
+            התחל: <%= new Date(m.started_at).toLocaleString('he-IL', { hour: '2-digit', minute: '2-digit' }) %>
+            <%= m.ended_at ? ' | סיים: ' + new Date(m.ended_at).toLocaleString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '' %>
+            <%= m.duration_minutes ? ' | משך: ' + m.duration_minutes + ' דק׳' : '' %>
+          </div>
+        </div>
+        <% if (!m.ended_at) { %>
+          <div class="actions">
+            <form action="/meals/<%= m.id %>/end" method="POST" style="display:inline;">
+              <button type="submit" class="btn-danger">סיים</button>
+            </form>
+          </div>
+        <% } %>
+      </div>
+    <% }); %>
+  </div>
+<% } else { %>
+  <div class="empty">עדיין אין ארוחות היום. התחל את הארוחה הראשונה שלך!</div>
+<% } %>

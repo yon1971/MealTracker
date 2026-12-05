@@ -1,0 +1,20 @@
+<% layout('layout') -%>
+<% title = 'הרשמה'; %>
+
+<div class="card" style="max-width: 400px; margin: 40px auto;">
+  <h2 style="text-align:center;">הצטרפות ל-MeealTracker</h2>
+  <form action="/register" method="POST" style="display:flex; flex-direction:column; gap:14px;">
+    <div class="form-group">
+      <label>שם משתמש</label>
+      <input type="text" name="username" required>
+    </div>
+    <div class="form-group">
+      <label>סיסמה</label>
+      <input type="password" name="password" required minlength="6">
+    </div>
+    <button type="submit" class="btn-primary btn-block">צור חשבון</button>
+  </form>
+  <p style="text-align:center; margin-top: 14px; font-size: 0.9rem; color:#94a3b8;">
+    יש לך חשבון כבר? <a href="/login" style="color:#38bdf8;">התחבר כאן</a>
+  </p>
+</div>
