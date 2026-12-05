@@ -14,7 +14,7 @@
 <% if (activeMeal) { %>
   <div class="card">
     <h2>ארוחה פעילה כרגע</h2>
-    <p><strong>סוג:</strong> <%= activeMeal.type %></p>
+    <p><strong>סוג:</strong> <%= mealTypeLabel(activeMeal.type) %></p>
     <p><strong>החלה ב:</strong> <%= new Date(activeMeal.started_at).toLocaleString('he-IL') %></p>
     <form action="/meals/<%= activeMeal.id %>/end" method="POST" style="display:inline;">
       <button type="submit" class="btn-danger btn-block">סיים ארוחה</button>
@@ -28,7 +28,6 @@
       <button type="submit" name="type" value="breakfast" class="btn-primary btn-block">ארוחת בוקר</button>
       <button type="submit" name="type" value="lunch" class="btn-primary btn-block">ארוחת צהריים</button>
       <button type="submit" name="type" value="dinner" class="btn-primary btn-block">ארוחת ערב</button>
-      <button type="submit" name="type" value="snack" class="btn-primary btn-block">נשנוש</button>
     </form>
   </div>
 <% } else { %>
@@ -44,7 +43,7 @@
     <% meals.forEach(function(m) { %>
       <div class="meal-item">
         <div class="info">
-          <div class="type"><%= m.type %></div>
+          <div class="type"><%= mealTypeLabel(m.type) %></div>
           <div class="times">
             התחל: <%= new Date(m.started_at).toLocaleString('he-IL', { hour: '2-digit', minute: '2-digit' }) %>
             <%= m.ended_at ? ' | סיים: ' + new Date(m.ended_at).toLocaleString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '' %>

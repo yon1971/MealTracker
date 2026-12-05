@@ -50,6 +50,23 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('layout', 'layout');
 app.use(expressLayouts);
 
+// One-time error message carried across a redirect (shown by the layout)
+app.use((req, res, next) => {
+  if (req.session.flashError) {
+    res.locals.error = req.session.flashError;
+    delete req.session.flashError;
+  }
+  next();
+});
+const flashAndRedirect = (req, res, msg, to = '/') => {
+  req.session.flashError = msg;
+  res.redirect(to);
+};
+
+const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'];
+const MEAL_TYPE_LABELS = { breakfast: 'ארוחת בוקר', lunch: 'ארוחת צהריים', dinner: 'ארוחת ערב', snack: 'נשנוש' };
+app.locals.mealTypeLabel = (type) => MEAL_TYPE_LABELS[type] || type;
+
 // Make user available in all templates
 app.use((req, res, next) => {
   res.locals.user = req.session.userId ? { id: req.session.userId, username: req.session.username } : null;
@@ -181,10 +198,15 @@ app.post('/meals/start', requireLogin, async (req, res) => {
   const userId = req.session.userId;
   const { type } = req.body;
   const now = new Date();
+  const fail = (msg) => flashAndRedirect(req, res, msg);
+
+  if (!MEAL_TYPES.includes(type)) {
+    return fail('סוג ארוחה לא תקין');
+  }
 
   // Validation: after 06:00
   if (!isAfterSixAM(now)) {
-    return res.status(400).json({ error: 'ניתן להתחיל לאכול רק לאחר 06:00 בבוקר' });
+    return fail('ניתן להתחיל לאכול רק לאחר 06:00 בבוקר');
   }
 
   try {
@@ -199,7 +221,7 @@ app.post('/meals/start', requireLogin, async (req, res) => {
     const mealCount = parseInt(countResult.rows[0].count, 10);
 
     if (mealCount >= 3) {
-      return res.status(400).json({ error: 'הגעת למקסימום של 3 ארוחות ביום' });
+      return fail('הגעת למקסימום של 3 ארוחות ביום');
     }
 
     // Check active meal
@@ -208,7 +230,7 @@ app.post('/meals/start', requireLogin, async (req, res) => {
       [userId]
     );
     if (activeResult.rows.length > 0) {
-      return res.status(400).json({ error: 'יש כבר ארוחה פעילה, יש לסיים אותה קודם' });
+      return fail('יש כבר ארוחה פעילה, יש לסיים אותה קודם');
     }
 
     // Check 4-hour break from last ended meal
@@ -221,13 +243,13 @@ app.post('/meals/start', requireLogin, async (req, res) => {
       const diffMs = now - lastEnd;
       const diffHours = diffMs / (1000 * 60 * 60);
       if (diffHours < 4) {
-        return res.status(400).json({ error: 'יש להמתין הפסקה של 4 שעות לפחות בין סיום ארוחה לתחילת הארוחה הבאה' });
+        return fail('יש להמתין הפסקה של 4 שעות לפחות בין סיום ארוחה לתחילת הארוחה הבאה');
       }
     }
 
     // Lunch cannot start before 11:30
     if (type === 'lunch' && isBefore1130(now)) {
-      return res.status(400).json({ error: 'ארוחת צהריים ניתן להתחיל רק לאחר 11:30' });
+      return fail('ארוחת צהריים ניתן להתחיל רק לאחר 11:30');
     }
 
     const insert = await pool.query(
@@ -235,10 +257,10 @@ app.post('/meals/start', requireLogin, async (req, res) => {
       [userId, type, now.toISOString()]
     );
 
-    res.json({ success: true, meal: insert.rows[0] });
+    res.redirect('/');
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'שגיאת שרת' });
+    fail('שגיאת שרת');
   }
 });
 
@@ -247,11 +269,12 @@ app.post('/meals/:id/end', requireLogin, async (req, res) => {
   const userId = req.session.userId;
   const mealId = parseInt(req.params.id, 10);
   const now = new Date();
+  const fail = (msg) => flashAndRedirect(req, res, msg);
 
   // Must finish before 00:00 (midnight)
   if (now.getHours() === 0 && now.getMinutes() === 0 && now.getSeconds() === 0) {
     // exactly midnight - not allowed
-    return res.status(400).json({ error: 'יש לסיים את הארוחה לפני חצות (00:00)' });
+    return fail('יש לסיים את הארוחה לפני חצות (00:00)');
   }
 
   try {
@@ -260,7 +283,7 @@ app.post('/meals/:id/end', requireLogin, async (req, res) => {
       [mealId, userId]
     );
     if (mealResult.rows.length === 0) {
-      return res.status(404).json({ error: 'הארוחה לא נמצאה או כבר הסתיימה' });
+      return fail('הארוחה לא נמצאה או כבר הסתיימה');
     }
 
     const startedAt = new Date(mealResult.rows[0].started_at);
@@ -271,10 +294,10 @@ app.post('/meals/:id/end', requireLogin, async (req, res) => {
       [now.toISOString(), durationMinutes, mealId]
     );
 
-    res.json({ success: true, endedAt: now.toISOString(), durationMinutes });
+    res.redirect('/');
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'שגיאת שרת' });
+    fail('שגיאת שרת');
   }
 });
 
