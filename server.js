@@ -11,6 +11,9 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Render (and most hosts) terminate HTTPS at a proxy; trust it so secure session cookies work
+app.set('trust proxy', 1);
+
 // ---------- Database (Neon PostgreSQL) ----------
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
