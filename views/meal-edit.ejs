@@ -1,0 +1,43 @@
+<% locals.title = 'עריכת ארוחה'; %>
+
+<div class="card account-card">
+  <h2>✏️ עריכת ארוחה</h2>
+  <form action="/meals/<%= meal.id %>/edit" method="POST">
+    <div class="form-group">
+      <label for="edit-type">סוג ארוחה</label>
+      <select id="edit-type" name="type" required>
+        <option value="breakfast" <%= meal.type === 'breakfast' ? 'selected' : '' %>>🍳 ארוחת בוקר</option>
+        <option value="lunch" <%= meal.type === 'lunch' ? 'selected' : '' %>>🥗 ארוחת צהריים</option>
+        <option value="dinner" <%= meal.type === 'dinner' ? 'selected' : '' %>>🍲 ארוחת ערב</option>
+      </select>
+    </div>
+    <div class="time-pair">
+      <div class="form-group">
+        <label for="edit-start">התחלתי ב-</label>
+        <input id="edit-start" type="time" name="start_time" value="<%= formatClock(new Date(meal.started_at)) %>" max="<%= nowClock %>" required>
+      </div>
+      <div class="form-group">
+        <label for="edit-end">סיימתי ב-</label>
+        <input id="edit-end" type="time" name="end_time" value="<%= meal.ended_at ? formatClock(new Date(meal.ended_at)) : '' %>" max="<%= nowClock %>" <%= meal.ended_at ? 'required' : '' %>>
+        <% if (!meal.ended_at) { %><small class="muted">השאר ריק אם עדיין אוכלים</small><% } %>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="edit-recipe">📖 מתכון</label>
+      <select id="edit-recipe" name="recipe_id">
+        <option value="">בלי מתכון</option>
+        <% recipes.forEach(function(r) { %>
+          <option value="<%= r.id %>" <%= meal.recipe_id === r.id ? 'selected' : '' %>><%= r.name %><%= r.author ? ' · ' + r.author : '' %></option>
+        <% }); %>
+      </select>
+    </div>
+    <button type="submit" class="btn-primary btn-block">שמור שינויים</button>
+  </form>
+
+  <div class="edit-footer">
+    <a href="/" class="btn-secondary btn-action" style="text-decoration:none;">ביטול</a>
+    <form action="/meals/<%= meal.id %>/delete" method="POST" onsubmit="return confirm('למחוק את הארוחה הזו?')">
+      <button type="submit" class="btn-danger">🗑️ מחק ארוחה</button>
+    </form>
+  </div>
+</div>

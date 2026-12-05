@@ -620,6 +620,18 @@ input[type="time"] {
 .past-form { margin-top: 16px; }
 .time-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
+.edit-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 10px; }
+.tl-actions { display: flex; align-items: center; gap: 8px; }
+.tl-edit {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.tl-edit:hover { color: var(--accent); border-color: var(--accent); }
+
 /* ---------- Account / theme picker ---------- */
 .account-card { max-width: 440px; margin: 20px auto; }
 .account-wide { max-width: 640px; }

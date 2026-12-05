@@ -193,11 +193,14 @@
               <% } %>
             </div>
           </div>
-          <% if (m.ended_at) { %>
-            <span class="tl-chip"><%= m.duration_minutes || 0 %> דק׳</span>
-          <% } else { %>
-            <span class="tl-chip tl-chip-live">בעיצומה</span>
-          <% } %>
+          <div class="tl-actions">
+            <% if (m.ended_at) { %>
+              <span class="tl-chip"><%= m.duration_minutes || 0 %> דק׳</span>
+            <% } else { %>
+              <span class="tl-chip tl-chip-live">בעיצומה</span>
+            <% } %>
+            <a href="/meals/<%= m.id %>/edit" class="tl-edit" title="ערוך ארוחה">✏️ ערוך</a>
+          </div>
         </li>
       <% }); %>
     </ol>

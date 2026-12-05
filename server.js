@@ -488,6 +488,95 @@ app.post('/meals/:id/start-time', requireLogin, async (req, res) => {
   }
 });
 
+// ---------- Edit / delete a logged meal (today's meals) ----------
+const loadTodayMeal = async (userId, mealId) => {
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const r = await pool.query('SELECT * FROM meals WHERE id = $1 AND user_id = $2 AND started_at >= $3', [
+    mealId,
+    userId,
+    dayStart.toISOString(),
+  ]);
+  return r.rows[0] || null;
+};
+
+app.get('/meals/:id/edit', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  try {
+    const meal = await loadTodayMeal(userId, parseInt(req.params.id, 10));
+    if (!meal) return flashAndRedirect(req, res, 'אפשר לערוך רק ארוחות של היום');
+    const recipes = (
+      await pool.query(
+        `SELECT r.id, r.name, CASE WHEN r.user_id = $1 THEN NULL ELSE u.username END AS author
+         FROM recipes r JOIN users u ON u.id = r.user_id
+         WHERE r.user_id = $1 OR r.is_public
+         ORDER BY (r.user_id = $1) DESC, r.name`,
+        [userId]
+      )
+    ).rows;
+    res.render('meal-edit', { meal, recipes, formatClock, nowClock: formatClock(new Date()) });
+  } catch (err) {
+    console.error(err);
+    flashAndRedirect(req, res, 'שגיאת שרת');
+  }
+});
+
+app.post('/meals/:id/edit', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const mealId = parseInt(req.params.id, 10);
+  const now = new Date();
+  const fail = (msg) => flashAndRedirect(req, res, msg, `/meals/${mealId}/edit`);
+  try {
+    const meal = await loadTodayMeal(userId, mealId);
+    if (!meal) return flashAndRedirect(req, res, 'אפשר לערוך רק ארוחות של היום');
+    const { type } = req.body;
+    if (!MEAL_TYPES.includes(type)) return fail('סוג ארוחה לא תקין');
+    const start = timeToday(req.body.start_time, now);
+    if (!start) return fail('שעת התחלה לא תקינה');
+    let end = null;
+    if (req.body.end_time) {
+      end = timeToday(req.body.end_time, now);
+      if (!end) return fail('שעת סיום לא תקינה');
+    } else if (meal.ended_at) {
+      return fail('יש למלא שעת סיום');
+    }
+    const err = await validateMealTimes(userId, { type, start, end, excludeId: meal.id, now });
+    if (err) return fail(err);
+    const recipeId = await resolveRecipeId(userId, req.body.recipe_id);
+    if (recipeId === undefined) return fail('המתכון לא נמצא');
+    await pool.query(
+      `UPDATE meals SET type = $1, started_at = $2, ended_at = $3, duration_minutes = $4, recipe_id = $5
+       WHERE id = $6 AND user_id = $7`,
+      [
+        type,
+        start.toISOString(),
+        end ? end.toISOString() : null,
+        end ? Math.round((end - start) / 60000) : null,
+        recipeId,
+        meal.id,
+        userId,
+      ]
+    );
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    fail('שגיאת שרת');
+  }
+});
+
+app.post('/meals/:id/delete', requireLogin, async (req, res) => {
+  try {
+    await pool.query('DELETE FROM meals WHERE id = $1 AND user_id = $2', [
+      parseInt(req.params.id, 10),
+      req.session.userId,
+    ]);
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    flashAndRedirect(req, res, 'שגיאת שרת');
+  }
+});
+
 // Add a meal that already happened (user forgot to press start and end)
 app.post('/meals/past', requireLogin, async (req, res) => {
   const userId = req.session.userId;
