@@ -47,3 +47,5 @@ CREATE INDEX IF NOT EXISTS idx_recipe_ratings_recipe_id ON recipe_ratings(recipe
 -- Added later (also applied automatically when the server starts)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS theme VARCHAR(30);
 ALTER TABLE meals ADD COLUMN IF NOT EXISTS recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS gender VARCHAR(10);

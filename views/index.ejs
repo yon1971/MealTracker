@@ -34,7 +34,7 @@
               <option value="<%= r.id %>" <%= activeMeal.recipe_id === r.id ? 'selected' : '' %>><%= r.name %><%= r.author ? ' · ' + r.author : '' %></option>
             <% }); %>
           </select>
-          <noscript><button type="submit" class="btn-secondary">שמור</button></noscript>
+          <noscript><button type="submit" class="btn-secondary"><%= g('שמור', 'שמרי', 'שמירה') %></button></noscript>
         </form>
       <% } %>
     </div>
@@ -42,17 +42,17 @@
       <button type="submit" class="btn-danger btn-hero">סיימתי לאכול</button>
     </form>
     <details class="fix-times">
-      <summary>שכחת ללחוץ בזמן? תקן את השעות</summary>
+      <summary>שכחת ללחוץ בזמן? <%= g('תקן', 'תקני', 'אפשר לתקן') %> את השעות</summary>
       <div class="fix-forms">
         <form action="/meals/<%= activeMeal.id %>/start-time" method="POST" class="fix-row">
           <label for="fix-start">התחלתי לאכול ב-</label>
           <input id="fix-start" type="time" name="start_time" value="<%= formatClock(new Date(activeMeal.started_at)) %>" max="<%= nowClock %>" required>
-          <button type="submit" class="btn-secondary">עדכן התחלה</button>
+          <button type="submit" class="btn-secondary"><%= g('עדכן', 'עדכני', 'עדכון') %> התחלה</button>
         </form>
         <form action="/meals/<%= activeMeal.id %>/end" method="POST" class="fix-row" data-confirm="לסיים את הארוחה בשעה שבחרת?" data-confirm-ok="כן, סיימתי" data-confirm-time="fix-end">
           <label for="fix-end">סיימתי לאכול ב-</label>
           <input id="fix-end" type="time" name="end_time" value="<%= nowClock %>" max="<%= nowClock %>" required>
-          <button type="submit" class="btn-secondary">סיים בשעה הזו</button>
+          <button type="submit" class="btn-secondary"><%= g('סיים', 'סיימי', 'סיום') %> בשעה הזו</button>
         </form>
       </div>
     </details>
@@ -104,7 +104,7 @@
         </select>
       </div>
     <% } else { %>
-      <div class="recipe-hint">רוצים לשייך מתכון לארוחה? <a href="/recipes/new">הוסיפו מתכון</a></div>
+      <div class="recipe-hint"><%= g('רוצה', 'רוצה', 'רוצים') %> לשייך מתכון לארוחה? <a href="/recipes/new"><%= g('הוסף', 'הוסיפי', 'הוסיפו') %> מתכון</a></div>
     <% } %>
     <div class="meal-choices">
       <button type="submit" name="type" value="breakfast" class="meal-choice">
@@ -124,7 +124,7 @@
 
 <% if (mealCount < 3 && blockKind !== 'early') { %>
   <details class="card add-past">
-    <summary>✍️ שכחת לרשום ארוחה? הוסף ארוחה שכבר אכלת</summary>
+    <summary>✍️ שכחת לרשום ארוחה? <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> ארוחה שכבר אכלת</summary>
     <form action="/meals/past" method="POST" class="past-form">
       <div class="form-group">
         <label for="past-type">סוג ארוחה</label>
@@ -155,7 +155,7 @@
           </select>
         </div>
       <% } %>
-      <button type="submit" class="btn-primary btn-block">הוסף ארוחה</button>
+      <button type="submit" class="btn-primary btn-block"><%= g('הוסף', 'הוסיפי', 'הוספת') %> ארוחה</button>
       <p class="muted" style="margin:10px 0 0;">אפשר להוסיף ארוחות של היום בלבד. כללי הארוחות (06:00, צהריים מ-11:30, 4 שעות הפסקה) חלים גם כאן.</p>
     </form>
   </details>
@@ -179,12 +179,12 @@
                 📖 <a href="/recipes/<%= m.recipe_id %>"><%= m.recipe_name %></a>
                 <form action="/meals/<%= m.id %>/recipe" method="POST">
                   <input type="hidden" name="recipe_id" value="">
-                  <button type="submit" class="link-btn" title="הסר מתכון">הסר</button>
+                  <button type="submit" class="link-btn" title="הסרת מתכון"><%= g('הסר', 'הסירי', 'הסרה') %></button>
                 </form>
               <% } else if (recipes.length > 0 && m.ended_at) { %>
                 <form action="/meals/<%= m.id %>/recipe" method="POST">
-                  <select name="recipe_id" class="select" onchange="this.form.submit()" aria-label="שייך מתכון">
-                    <option value="">📖 שייך מתכון…</option>
+                  <select name="recipe_id" class="select" onchange="this.form.submit()" aria-label="שיוך מתכון">
+                    <option value="">📖 <%= g('שייך', 'שייכי', 'שיוך') %> מתכון…</option>
                     <% recipes.forEach(function(r) { %>
                       <option value="<%= r.id %>"><%= r.name %><%= r.author ? ' · ' + r.author : '' %></option>
                     <% }); %>
@@ -199,7 +199,7 @@
             <% } else { %>
               <span class="tl-chip tl-chip-live">בעיצומה</span>
             <% } %>
-            <a href="/meals/<%= m.id %>/edit" class="tl-edit" title="ערוך ארוחה">✏️ ערוך</a>
+            <a href="/meals/<%= m.id %>/edit" class="tl-edit" title="עריכת ארוחה">✏️ <%= g('ערוך', 'ערכי', 'עריכה') %></a>
           </div>
         </li>
       <% }); %>

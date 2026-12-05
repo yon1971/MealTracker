@@ -1,7 +1,7 @@
 <% locals.title = 'הרשמה'; %>
 
 <div class="card" style="max-width: 400px; margin: 40px auto;">
-  <h2 style="text-align:center;">הצטרפות ל-MeealTracker</h2>
+  <h2 style="text-align:center;">הצטרפות ל-MealTracker</h2>
   <form action="/register" method="POST" style="display:flex; flex-direction:column; gap:14px;">
     <div class="form-group">
       <label>שם משתמש</label>
@@ -11,9 +11,16 @@
       <label>סיסמה</label>
       <input type="password" name="password" required minlength="6">
     </div>
-    <button type="submit" class="btn-primary btn-block">צור חשבון</button>
+    <div class="form-group">
+      <label>איך לפנות אליך?</label>
+      <div class="gender-choice">
+        <label class="gender-option"><input type="radio" name="gender" value="female" required <%= gender === 'female' ? 'checked' : '' %>> 👩 אישה</label>
+        <label class="gender-option"><input type="radio" name="gender" value="male" required <%= gender === 'male' ? 'checked' : '' %>> 👨 גבר</label>
+      </div>
+    </div>
+    <button type="submit" class="btn-primary btn-block">יצירת חשבון</button>
   </form>
   <p style="text-align:center; margin-top: 14px; font-size: 0.9rem; color:var(--muted);">
-    יש לך חשבון כבר? <a href="/login" style="color:var(--accent);">התחבר כאן</a>
+    יש לך חשבון כבר? <a href="/login" style="color:var(--accent);">להתחברות</a>
   </p>
 </div>

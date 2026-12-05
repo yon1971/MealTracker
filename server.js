@@ -88,6 +88,19 @@ const THEMES = [
 const THEME_IDS = THEMES.map((t) => t.id);
 app.locals.themes = THEMES;
 
+// ---------- Gender-aware Hebrew text ----------
+// g(male, female, neutral): picks the text that matches the user's gender.
+// neutral is used when the gender is not set (falls back to the male form if omitted).
+const GENDERS = ['male', 'female'];
+const pickGender = (gender, m, f, n) => (gender === 'female' ? f : gender === 'male' ? m : n === undefined ? m : n);
+app.locals.gFor = pickGender; // for text about another user, e.g. on the admin page
+app.locals.g = (m, f, n) => pickGender(null, m, f, n);
+app.locals.gender = null;
+const setGender = (res, gender) => {
+  res.locals.gender = GENDERS.includes(gender) ? gender : null;
+  res.locals.g = (m, f, n) => pickGender(res.locals.gender, m, f, n);
+};
+
 // Load the signed-in user on every request (theme, admin flag).
 // If the account was deleted, the session is ended.
 app.use(async (req, res, next) => {
@@ -95,7 +108,7 @@ app.use(async (req, res, next) => {
   req.isAdmin = false;
   if (req.session.userId) {
     try {
-      const r = await pool.query('SELECT username, theme, is_admin FROM users WHERE id = $1', [req.session.userId]);
+      const r = await pool.query('SELECT username, theme, is_admin, gender FROM users WHERE id = $1', [req.session.userId]);
       if (r.rows.length === 0) {
         return req.session.destroy(() => res.redirect('/login'));
       }
@@ -103,6 +116,7 @@ app.use(async (req, res, next) => {
       req.session.theme = u.theme || null;
       req.isAdmin = !!u.is_admin;
       res.locals.user = { id: req.session.userId, username: u.username, isAdmin: req.isAdmin };
+      setGender(res, u.gender);
     } catch (err) {
       console.error(err);
       res.locals.user = { id: req.session.userId, username: req.session.username, isAdmin: false };
@@ -154,6 +168,7 @@ const issueRecoveryCode = async (userId) => {
     'ALTER TABLE meals ADD COLUMN IF NOT EXISTS recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL',
     'ALTER TABLE recipes ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT TRUE',
     'ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE',
+    'ALTER TABLE users ADD COLUMN IF NOT EXISTS gender VARCHAR(10)',
   ];
   for (const sql of migrations) {
     try {
@@ -658,9 +673,13 @@ app.get('/register', (req, res) => {
 });
 
 app.post('/register', async (req, res) => {
-  const { username, password } = req.body;
+  const { username, password, gender } = req.body;
+  setGender(res, gender);
   if (!username || !password) {
     return res.render('register', { error: 'יש למלא שם משתמש וסיסמה' });
+  }
+  if (!GENDERS.includes(gender)) {
+    return res.render('register', { error: 'יש לבחור מין' });
   }
   if (password.length < 6) {
     return res.render('register', { error: 'הסיסמה צריכה להיות באורך 6 תווים לפחות' });
@@ -672,15 +691,15 @@ app.post('/register', async (req, res) => {
     }
     const hash = await hashPassword(password);
     const inserted = await pool.query(
-      'INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id',
-      [username, hash]
+      'INSERT INTO users (username, password_hash, gender) VALUES ($1, $2, $3) RETURNING id',
+      [username, hash, gender]
     );
     const userId = inserted.rows[0].id;
     const code = await issueRecoveryCode(userId);
     req.session.userId = userId;
     req.session.username = username;
     res.locals.user = { id: userId, username };
-    res.render('recovery-code', { code, intro: 'החשבון נוצר בהצלחה!', next: '/' });
+    res.render('recovery-code', { code, intro: gender === 'female' ? 'ברוכה הבאה! החשבון נוצר בהצלחה' : 'ברוך הבא! החשבון נוצר בהצלחה', next: '/' });
   } catch (err) {
     console.error(err);
     res.render('register', { error: 'שגיאת שרת' });
@@ -741,7 +760,7 @@ app.post('/forgot-password', async (req, res) => {
   if (newPassword.length < 6) return fail('הסיסמה צריכה להיות באורך 6 תווים לפחות');
   if (newPassword !== confirmPassword) return fail('הסיסמאות החדשות אינן תואמות');
   try {
-    const result = await pool.query('SELECT id, username, recovery_code_hash FROM users WHERE username = $1', [username]);
+    const result = await pool.query('SELECT id, username, recovery_code_hash, gender FROM users WHERE username = $1', [username]);
     const user = result.rows[0];
     const ok = user && user.recovery_code_hash && (await bcrypt.compare(normalizeCode(code), user.recovery_code_hash));
     if (!ok) return fail('שם משתמש או קוד שחזור שגויים');
@@ -752,6 +771,7 @@ app.post('/forgot-password', async (req, res) => {
     req.session.userId = user.id;
     req.session.username = user.username;
     res.locals.user = { id: user.id, username: user.username };
+    setGender(res, user.gender);
     res.render('recovery-code', {
       code: nextCode,
       intro: 'הסיסמה אופסה בהצלחה. הקוד שהשתמשת בו כבר לא תקף, הנה קוד שחזור חדש:',
@@ -768,7 +788,7 @@ app.get('/admin/users', requireAdmin, async (req, res) => {
   try {
     const users = (
       await pool.query(
-        `SELECT u.id, u.username, u.is_admin, u.created_at,
+        `SELECT u.id, u.username, u.is_admin, u.gender, u.created_at,
                 (SELECT COUNT(*)::int FROM meals m WHERE m.user_id = u.id) AS meals_count,
                 (SELECT COUNT(*)::int FROM recipes r WHERE r.user_id = u.id) AS recipes_count,
                 (SELECT MAX(m.started_at) FROM meals m WHERE m.user_id = u.id) AS last_meal
@@ -812,6 +832,19 @@ app.post('/admin/users/:id/delete', requireAdmin, async (req, res) => {
   } catch (err) {
     console.error(err);
     fail('שגיאת שרת');
+  }
+});
+
+// ---------- Gender (for addressing the user in Hebrew) ----------
+app.post('/account/gender', requireLogin, async (req, res) => {
+  const gender = req.body.gender;
+  if (!GENDERS.includes(gender)) return flashAndRedirect(req, res, 'יש לבחור מין', '/account/password');
+  try {
+    await pool.query('UPDATE users SET gender = $1 WHERE id = $2', [gender, req.session.userId]);
+    res.redirect('/account/password');
+  } catch (err) {
+    console.error(err);
+    flashAndRedirect(req, res, 'שגיאת שרת', '/account/password');
   }
 });
 

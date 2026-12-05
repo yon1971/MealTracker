@@ -24,12 +24,12 @@
 
 <h2>המתכונים שלי</h2>
 
-<a href="/recipes/new" class="btn btn-primary btn-block" style="margin-bottom: 16px; text-align:center;">הוסף מתכון חדש</a>
+<a href="/recipes/new" class="btn btn-primary btn-block" style="margin-bottom: 16px; text-align:center;"><%= g('הוסף', 'הוסיפי', 'הוספת') %> מתכון חדש</a>
 
 <% if (myRecipes.length > 0) { %>
   <% myRecipes.forEach(function(r) { recipeCard(r, false); }); %>
 <% } else { %>
-  <div class="empty">עדיין אין לך מתכונים. הוסף מתכון ראשון!</div>
+  <div class="empty">עדיין אין לך מתכונים. <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> מתכון ראשון!</div>
 <% } %>
 
 <h2 style="margin-top: 32px;">מתכונים של אחרים</h2>

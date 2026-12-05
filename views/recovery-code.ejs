@@ -2,10 +2,10 @@
 
 <div class="card" style="max-width: 460px; margin: 40px auto; text-align:center;">
   <h2><%= intro %></h2>
-  <p>זה קוד השחזור שלך. בעזרתו אפשר לאפס את הסיסמה אם תשכח אותה.</p>
+  <p>זה קוד השחזור שלך. בעזרתו אפשר לאפס את הסיסמה אם <%= g('תשכח', 'תשכחי', 'שוכחים') %> אותה.</p>
   <div style="font-family: monospace; font-size: 1.5rem; letter-spacing: 2px; direction: ltr; padding: 14px; margin: 16px 0; border: 2px dashed var(--accent); border-radius: 8px; user-select: all;">
     <%= code %>
   </div>
-  <p style="color:var(--danger); font-weight: bold;">שמור את הקוד במקום בטוח. הוא מוצג רק פעם אחת.</p>
-  <a href="<%= next %>" class="btn btn-primary">שמרתי את הקוד, המשך</a>
+  <p style="color:var(--danger); font-weight: bold;"><%= g('שמור', 'שמרי', 'כדאי לשמור') %> את הקוד במקום בטוח. הוא מוצג רק פעם אחת.</p>
+  <a href="<%= next %>" class="btn btn-primary">שמרתי את הקוד, <%= g('המשך', 'המשיכי', 'להמשך') %></a>
 </div>

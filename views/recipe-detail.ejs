@@ -9,9 +9,9 @@
     </div>
     <% if (isOwner) { %>
       <form action="/recipes/<%= recipe.id %>/share" method="POST" class="share-box">
-        <span><%= recipe.is_public ? '🌍 המתכון משותף עם כל המשתמשים' : '🔒 המתכון פרטי, רק את/ה רואה אותו' %></span>
+        <span><%= recipe.is_public ? '🌍 המתכון משותף עם כל המשתמשים' : '🔒 המתכון פרטי, רק ' + g('אתה רואה', 'את רואה', 'את/ה רואה') + ' אותו' %></span>
         <input type="hidden" name="is_public" value="<%= recipe.is_public ? 'false' : 'true' %>">
-        <button type="submit" class="btn-secondary"><%= recipe.is_public ? 'הפוך לפרטי' : 'שתף עם כולם' %></button>
+        <button type="submit" class="btn-secondary"><%= recipe.is_public ? g('הפוך', 'הפכי', 'הפיכה') + ' לפרטי' : g('שתף', 'שתפי', 'שיתוף') + ' עם כולם' %></button>
       </form>
     <% } %>
     <% if (recipe.description) { %>

@@ -1,6 +1,6 @@
-<% locals.title = recipe ? 'ערוך מתכון' : 'מתכון חדש'; %>
+<% locals.title = recipe ? 'עריכת מתכון' : 'מתכון חדש'; %>
 
-<h2><%= recipe ? 'ערוך מתכון' : 'הוסף מתכון חדש' %></h2>
+<h2><%= recipe ? 'עריכת מתכון' : 'מתכון חדש' %></h2>
 
 <form action="/recipes" method="POST" style="display:flex; flex-direction:column; gap:14px;">
   <div class="form-group">
@@ -21,12 +21,12 @@
   </div>
   <label class="check-row">
     <input type="checkbox" name="is_public" <%= (!recipe || recipe.is_public === 'on' || recipe.is_public === true) ? 'checked' : '' %>>
-    🌍 שתף את המתכון עם כל המשתמשים
+    🌍 <%= g('שתף', 'שתפי', 'לשתף') %> את המתכון עם כל המשתמשים
   </label>
-  <button type="submit" class="btn-primary btn-block"><%= recipe ? 'שמור שינויים' : 'צור מתכון' %></button>
+  <button type="submit" class="btn-primary btn-block"><%= recipe ? g('שמור', 'שמרי', 'שמירת') + ' שינויים' : g('צור', 'צרי', 'יצירת') + ' מתכון' %></button>
 </form>
 <% if (recipe) { %>
   <form action="/recipes/<%= recipe.id %>?_method=DELETE" method="POST" style="display:inline; margin-top:10px;">
-    <button type="submit" class="btn-danger" onclick="return confirm('האם למחוק את המתכון הזה?')">מחק מתכון</button>
+    <button type="submit" class="btn-danger" onclick="return confirm('האם למחוק את המתכון הזה?')"><%= g('מחק', 'מחקי', 'מחיקת') %> מתכון</button>
   </form>
 <% } %>

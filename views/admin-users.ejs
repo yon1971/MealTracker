@@ -11,11 +11,11 @@
         <div class="user-info">
           <div class="user-name">
             <%= u.username %>
-            <% if (u.is_admin) { %><span class="badge badge-admin">👑 מנהל</span><% } %>
-            <% if (u.id === meId) { %><span class="badge">זה את/ה</span><% } %>
+            <% if (u.is_admin) { %><span class="badge badge-admin">👑 <%= gFor(u.gender, 'מנהל', 'מנהלת', 'מנהל/ת') %></span><% } %>
+            <% if (u.id === meId) { %><span class="badge"><%= g('זה אתה', 'זו את', 'זה את/ה') %></span><% } %>
           </div>
           <div class="muted">
-            נרשם ב-<%= new Date(u.created_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' }) %>
+            <%= gFor(u.gender, 'נרשם', 'נרשמה', 'נרשם/ה') %> ב-<%= new Date(u.created_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' }) %>
             · <%= u.meals_count %> ארוחות · <%= u.recipes_count %> מתכונים
             <% if (u.last_meal) { %>· ארוחה אחרונה <%= new Date(u.last_meal).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' }) %><% } %>
           </div>
@@ -23,15 +23,15 @@
         <% if (u.id !== meId) { %>
           <div class="user-actions">
             <form action="/admin/users/<%= u.id %>/admin" method="POST"
-                  data-confirm="<%= u.is_admin ? 'להסיר את הרשאת המנהל מ-' + u.username + '?' : 'להפוך את ' + u.username + ' למנהל?' %>"
-                  data-confirm-ok="<%= u.is_admin ? 'כן, הסר' : 'כן, הפוך למנהל' %>">
+                  data-confirm="<%= u.is_admin ? 'להסיר את הרשאת המנהל מ-' + u.username + '?' : 'להפוך את ' + u.username + ' ל' + gFor(u.gender, 'מנהל', 'מנהלת', 'מנהל/ת') + '?' %>"
+                  data-confirm-ok="<%= u.is_admin ? g('כן, הסר', 'כן, הסירי', 'כן, להסיר') : 'כן, ' + g('הפוך', 'הפכי', 'להפוך') + ' ל' + gFor(u.gender, 'מנהל', 'מנהלת', 'מנהל/ת') %>">
               <input type="hidden" name="is_admin" value="<%= u.is_admin ? 'false' : 'true' %>">
-              <button type="submit" class="btn-secondary"><%= u.is_admin ? 'הסר מנהל' : 'הפוך למנהל' %></button>
+              <button type="submit" class="btn-secondary"><%= u.is_admin ? g('הסר', 'הסירי', 'הסרת') + ' הרשאת מנהל' : g('הפוך', 'הפכי', 'הפיכה') + ' ל' + gFor(u.gender, 'מנהל', 'מנהלת', 'מנהל/ת') %></button>
             </form>
             <form action="/admin/users/<%= u.id %>/delete" method="POST"
-                  data-confirm="למחוק את <%= u.username %>? כל הארוחות והמתכונים שלו יימחקו ואי אפשר לבטל את זה."
-                  data-confirm-ok="כן, מחק" data-confirm-danger>
-              <button type="submit" class="btn-danger">מחק</button>
+                  data-confirm="למחוק את <%= u.username %>? כל הארוחות והמתכונים <%= gFor(u.gender, 'שלו', 'שלה', 'שלו/ה') %> יימחקו ואי אפשר לבטל את זה."
+                  data-confirm-ok="<%= g('כן, מחק', 'כן, מחקי', 'כן, למחוק') %>" data-confirm-danger>
+              <button type="submit" class="btn-danger"><%= g('מחק', 'מחקי', 'מחיקה') %></button>
             </form>
           </div>
         <% } %>
