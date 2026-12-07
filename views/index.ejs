@@ -77,7 +77,7 @@
     <div class="hero-icon">🎉</div>
     <div class="hero-kicker">כל הכבוד!</div>
     <div class="hero-title">סיימת את 3 הארוחות של היום</div>
-    <div class="hero-sub">נתראה מחר בבוקר, מ-06:00</div>
+    <div class="hero-sub">נתראה מחר בבוקר, מ-<%= breakfastFrom %></div>
   </section>
 
 <% } else if (blockKind === 'early') { %>
@@ -85,13 +85,18 @@
     <div class="hero-icon">🌙</div>
     <div class="hero-kicker">עוד מוקדם</div>
     <div class="hero-label">אפשר להתחיל לאכול מ-</div>
-    <div class="hero-big">06:00</div>
+    <div class="hero-big"><%= firstFrom %></div>
   </section>
 
 <% } else if (canStart) { %>
   <section class="hero hero-ready">
-    <div class="hero-kicker">✓ אפשר להתחיל ארוחה</div>
-    <div class="hero-title">מה אוכלים עכשיו?</div>
+    <% if (anyMealOpen) { %>
+      <div class="hero-kicker">✓ אפשר להתחיל ארוחה</div>
+      <div class="hero-title">מה אוכלים עכשיו?</div>
+    <% } else { %>
+      <div class="hero-kicker">אין ארוחה פתוחה כרגע</div>
+      <div class="hero-title">כל הארוחות סגורות לפי השעות שהגדרת</div>
+    <% } %>
     <form action="/meals/start" method="POST">
     <% if (recipes.length > 0) { %>
       <div class="recipe-pick">
@@ -107,16 +112,12 @@
       <div class="recipe-hint"><%= g('רוצה', 'רוצה', 'רוצים') %> לשייך מתכון לארוחה? <a href="/recipes/new"><%= g('הוסף', 'הוסיפי', 'הוסיפו') %> מתכון</a></div>
     <% } %>
     <div class="meal-choices">
-      <button type="submit" name="type" value="breakfast" class="meal-choice">
-        <span class="choice-icon">🍳</span><span>ארוחת בוקר</span>
-      </button>
-      <button type="submit" name="type" value="lunch" class="meal-choice" <%= lunchLocked ? 'disabled' : '' %>>
-        <span class="choice-icon">🥗</span><span>ארוחת צהריים</span>
-        <% if (lunchLocked) { %><small>זמינה מ-11:30</small><% } %>
-      </button>
-      <button type="submit" name="type" value="dinner" class="meal-choice">
-        <span class="choice-icon">🍲</span><span>ארוחת ערב</span>
-      </button>
+      <% [['breakfast', '🍳'], ['lunch', '🥗'], ['dinner', '🍲']].forEach(function(c) { const mb = mealButtons[c[0]]; %>
+        <button type="submit" name="type" value="<%= c[0] %>" class="meal-choice <%= mb.eaten ? 'meal-eaten' : '' %>" <%= mb.disabled ? 'disabled' : '' %>>
+          <span class="choice-icon"><%= mb.eaten ? '✓' : c[1] %></span><span><%= mealTypeLabel(c[0]) %></span>
+          <% if (mb.note) { %><small><%= mb.note %></small><% } %>
+        </button>
+      <% }); %>
     </div>
     </form>
   </section>
@@ -156,7 +157,7 @@
         </div>
       <% } %>
       <button type="submit" class="btn-primary btn-block"><%= g('הוסף', 'הוסיפי', 'הוספת') %> ארוחה</button>
-      <p class="muted" style="margin:10px 0 0;">אפשר להוסיף ארוחות של היום בלבד. כללי הארוחות (06:00, צהריים מ-11:30, 4 שעות הפסקה) חלים גם כאן.</p>
+      <p class="muted" style="margin:10px 0 0;">אפשר להוסיף ארוחות של היום בלבד. כללי הארוחות (שעות כל ארוחה ו<%= formatGap(mealSettings.gap) %> הפסקה) חלים גם כאן. <a href="/account/password#meal-times">שינוי זמני הארוחות</a></p>
     </form>
   </details>
 <% } %>

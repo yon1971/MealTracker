@@ -536,6 +536,10 @@ button, .btn-action {
 }
 .meal-choice:disabled { opacity: 0.45; cursor: not-allowed; }
 .meal-choice small { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
+.meal-choice.meal-eaten:disabled { opacity: 0.6; }
+.gap-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gap-row input[type="number"] { width: 80px; }
+.gap-row input[type="time"] { width: auto; flex: 1; min-width: 110px; }
 .choice-icon { font-size: 2rem; }
 
 .recipe-pick {
