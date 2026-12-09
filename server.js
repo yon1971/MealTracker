@@ -7,6 +7,7 @@ const bcrypt = require('bcrypt');
 const methodOverride = require('method-override');
 const expressLayouts = require('express-ejs-layouts');
 const path = require('path');
+const { SAMPLE_RECIPES, SAMPLE_GROUPS, findSample } = require('./sample-recipes');
 
 const app = express();
 // Shown in the site footer; bump "version" in package.json with each release
@@ -971,6 +972,10 @@ app.get('/recipes', requireLogin, async (req, res) => {
     res.render('recipes', {
       myRecipes: all.filter((r) => r.user_id === userId),
       sharedRecipes: all.filter((r) => r.user_id !== userId),
+      sampleGroups: SAMPLE_GROUPS.map((grp) => ({
+        ...grp,
+        recipes: SAMPLE_RECIPES.filter((r) => r.group === grp.key),
+      })),
     });
   } catch (err) {
     console.error(err);
@@ -998,6 +1003,31 @@ app.post('/recipes', requireLogin, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.render('recipe-form', { recipe: req.body, error: 'שגיאת שרת' });
+  }
+});
+
+// Built-in sample recipes (see sample-recipes.js)
+app.get('/recipes/samples/:slug', requireLogin, (req, res) => {
+  const recipe = findSample(req.params.slug);
+  if (!recipe) return res.status(404).send('המתכון לא נמצא');
+  const group = SAMPLE_GROUPS.find((grp) => grp.key === recipe.group);
+  res.render('sample-recipe', { recipe, groupTitle: group ? group.title : '' });
+});
+
+// Copy a sample recipe into the user's own recipes (private), so it can be edited and linked to meals
+app.post('/recipes/samples/:slug/copy', requireLogin, async (req, res) => {
+  const userId = req.session.userId;
+  const recipe = findSample(req.params.slug);
+  if (!recipe) return res.status(404).send('המתכון לא נמצא');
+  try {
+    const r = await pool.query(
+      'INSERT INTO recipes (user_id, name, description, ingredients, instructions, is_public) VALUES ($1, $2, $3, $4, $5, FALSE) RETURNING id',
+      [userId, recipe.name, recipe.description, recipe.ingredients, recipe.instructions]
+    );
+    res.redirect(`/recipes/${r.rows[0].id}`);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('שגיאת שרת');
   }
 });
 

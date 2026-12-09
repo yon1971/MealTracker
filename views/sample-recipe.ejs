@@ -1,0 +1,25 @@
+<% locals.title = recipe.name; %>
+
+<div style="display:flex; flex-direction:column; gap:16px; align-items:flex-start;">
+  <div>
+    <h2 style="margin:0 0 8px 0;"><%= recipe.name %></h2>
+    <div class="recipe-meta">
+      <span class="badge">📋 מתכון דוגמא</span>
+      <% if (groupTitle) { %><span><%= groupTitle %></span><% } %>
+    </div>
+    <% if (recipe.description) { %>
+      <p style="white-space:pre-line;"><%= recipe.description %></p>
+    <% } %>
+    <h3 style="color:var(--accent); margin-top:16px;">מרכיבים</h3>
+    <p style="white-space:pre-line;"><%= recipe.ingredients %></p>
+    <h3 style="color:var(--accent); margin-top:16px;">הוראות הכנה</h3>
+    <p style="white-space:pre-line;"><%= recipe.instructions %></p>
+  </div>
+
+  <form action="/recipes/samples/<%= recipe.slug %>/copy" method="POST" class="card" style="max-width:400px; width:100%;">
+    <p style="margin-top:0;">רוצה לשנות אותו או לבחור אותו בארוחה? <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> אותו למתכונים שלך.</p>
+    <button type="submit" class="btn-primary btn-block">➕ <%= g('הוסף', 'הוסיפי', 'הוספה') %> למתכונים שלי</button>
+  </form>
+
+  <a href="/recipes" class="btn-secondary">חזרה לרשימת המתכונים</a>
+</div>

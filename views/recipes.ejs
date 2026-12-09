@@ -38,3 +38,19 @@
 <% } else { %>
   <div class="empty">עדיין אף אחד אחר לא שיתף מתכונים.</div>
 <% } %>
+
+<h2 style="margin-top: 32px;">📋 מתכוני דוגמא</h2>
+<p class="muted" style="margin-top:0;">תפריטים שקולים בסגנון GreySheet: בלי סוכר, קמח, דגנים ועמילן. ארוחת צהריים או ערב: 4 oz חלבון, 6 oz ירק מבושל, 6 oz סלט ו-1 כף שומן.</p>
+<% sampleGroups.forEach(function(grp) { %>
+  <details class="sample-group" open>
+    <summary><%= grp.title %> (<%= grp.recipes.length %>)</summary>
+    <% grp.recipes.forEach(function(r) { %>
+      <div class="card recipe-card">
+        <div>
+          <h3 class="recipe-title"><a href="/recipes/samples/<%= r.slug %>"><%= r.name %></a></h3>
+          <p class="muted" style="margin:0; white-space:pre-line;"><%= r.ingredients %></p>
+        </div>
+      </div>
+    <% }); %>
+  </details>
+<% }); %>

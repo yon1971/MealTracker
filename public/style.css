@@ -754,3 +754,7 @@ input[type="time"] {
 .gender-option:hover { border-color: var(--accent); }
 .gender-option input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
 .gender-option:has(input:checked), .gender-selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+/* Sample recipes on the recipes page */
+.sample-group { margin-bottom: 18px; }
+.sample-group > summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; color: var(--text); padding: 8px 0; }
+.sample-group > summary + .card { margin-top: 8px; }
