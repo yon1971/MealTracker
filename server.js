@@ -77,8 +77,11 @@ app.locals.mealTypeLabel = (type) => MEAL_TYPE_LABELS[type] || type;
 // ---------- Meal time settings (per user) ----------
 // gap: minimum break between meals, in minutes. from/to: the hours in which each meal may start.
 // Defaults are the rules the site always had: start from 06:00, lunch from 11:30, 4 hours apart, before midnight.
+// second/third: the 2nd and 3rd meal of the day may start only from these hours, whatever the gap.
 const DEFAULT_MEAL_SETTINGS = {
   gap: 240,
+  second: '11:30',
+  third: '17:00',
   breakfast: { from: '06:00', to: '23:59' },
   lunch: { from: '11:30', to: '23:59' },
   dinner: { from: '06:00', to: '23:59' },
@@ -97,6 +100,10 @@ const normalizeMealSettings = (raw) => {
   const src = raw && typeof raw === 'object' ? raw : {};
   const gap = parseInt(src.gap, 10);
   if (Number.isFinite(gap) && gap >= 0 && gap <= 720) out.gap = gap;
+  for (const k of ['second', 'third']) {
+    const v = hhmmToMin(src[k]);
+    out[k] = v !== null ? minToHHMM(v) : DEFAULT_MEAL_SETTINGS[k];
+  }
   for (const t of MEAL_TYPES) {
     const r = src[t] || {};
     const from = hhmmToMin(r.from);
@@ -114,6 +121,9 @@ const formatGap = (min) => {
   return m ? `${hs} ו-${m} דקות` : hs;
 };
 app.locals.formatGap = formatGap;
+const ORDINAL_LABELS = { 2: 'הארוחה השנייה', 3: 'הארוחה השלישית' };
+// Earliest clock time ("HH:MM") for the n-th meal of the day, or null when there is no such rule
+const ordinalFrom = (settings, n) => (n === 2 ? settings.second : n === 3 ? settings.third : null);
 // Error message if a meal of this type may not start at this time, else null
 const mealRangeError = (settings, type, start) => {
   const r = settings[type];
@@ -278,6 +288,19 @@ const validateMealTimes = async (userId, settings, { type, start, end, excludeId
   if (!excludeId && others.length >= 3) return 'הגעת למקסימום של 3 ארוחות ביום';
   if (others.some((o) => o.type === type)) return `כבר יש ${MEAL_TYPE_LABELS[type]} היום`;
 
+  // The 2nd and 3rd meals of the day (by start time) may start only from their hours
+  const starts = [...others.map((o) => ({ start: new Date(o.started_at), me: false })), { start, me: true }].sort(
+    (a, b) => a.start - b.start
+  );
+  for (let i = 0; i < starts.length; i++) {
+    const from = ordinalFrom(settings, i + 1);
+    if (from && clockMin(starts[i].start) < hhmmToMin(from)) {
+      return starts[i].me
+        ? `${ORDINAL_LABELS[i + 1]} של היום אפשרית רק מ-${from}`
+        : `בגלל השינוי ${ORDINAL_LABELS[i + 1]} של היום (${formatClock(starts[i].start)}) תהיה לפני ${from}, וזה לא אפשרי`;
+    }
+  }
+
   const myEnd = end || now;
   for (const o of others) {
     const oStart = new Date(o.started_at);
@@ -360,12 +383,19 @@ app.get('/', requireLogin, async (req, res) => {
       blockKind = 'active';
     } else if (lastEnded) {
       const lastEnd = new Date(lastEnded.ended_at);
-      const nextAtDate = new Date(lastEnd.getTime() + gapMs);
+      let nextAtDate = new Date(lastEnd.getTime() + gapMs);
+      // The next meal is meal number mealCount + 1; the 2nd and 3rd have an earliest hour
+      const ordFrom = ordinalFrom(settings, mealCount + 1);
+      const ordDate = ordFrom ? timeToday(ordFrom, now) : null;
+      const byHour = !!(ordDate && ordDate > nextAtDate);
+      if (byHour) nextAtDate = ordDate;
       if (now < nextAtDate) {
         canStart = false;
         const minLeft = Math.ceil((nextAtDate - now) / 60000);
         const nextAt = formatClock(nextAtDate);
-        startBlockReason = `יש להמתין הפסקה של ${formatGap(settings.gap)} לפחות בין ארוחות. ניתן להתחיל ארוחה מ-${nextAt}`;
+        startBlockReason = byHour
+          ? `${ORDINAL_LABELS[mealCount + 1]} של היום אפשרית רק מ-${nextAt}`
+          : `יש להמתין הפסקה של ${formatGap(settings.gap)} לפחות בין ארוחות. ניתן להתחיל ארוחה מ-${nextAt}`;
         blockKind = 'wait';
         waitInfo = {
           nextAt,
@@ -373,6 +403,8 @@ app.get('/', requireLogin, async (req, res) => {
           lastEndISO: lastEnd.toISOString(),
           nextAtISO: nextAtDate.toISOString(),
           minLeft,
+          byHour,
+          ordinalLabel: ORDINAL_LABELS[mealCount + 1] || null,
         };
       }
     }
@@ -451,6 +483,12 @@ app.post('/meals/start', requireLogin, async (req, res) => {
     );
     if (activeResult.rows.length > 0) {
       return fail('יש כבר ארוחה פעילה, יש לסיים אותה קודם');
+    }
+
+    // The 2nd and 3rd meals of the day may start only from their hours
+    const ordFrom = ordinalFrom(req.mealSettings, todayTypes.length + 1);
+    if (ordFrom && clockMin(now) < hhmmToMin(ordFrom)) {
+      return fail(`${ORDINAL_LABELS[todayTypes.length + 1]} של היום אפשרית רק מ-${ordFrom}`);
     }
 
     // Check the break from the last ended meal
@@ -911,6 +949,12 @@ app.post('/account/meal-times', requireLogin, async (req, res) => {
     const gap = gapHours * 60 + gapMinutes;
     if (gapHours < 0 || gapMinutes < 0 || gapMinutes > 59 || gap > 720) return fail('זמן ההפסקה צריך להיות בין 0 ל-12 שעות');
     value = { gap };
+    for (const [k, label] of [['second', 'הארוחה השנייה'], ['third', 'הארוחה השלישית']]) {
+      const v = hhmmToMin(req.body[`${k}_from`]);
+      if (v === null) return fail(`יש למלא שעה תקינה ל${label}`);
+      value[k] = minToHHMM(v);
+    }
+    if (hhmmToMin(value.second) > hhmmToMin(value.third)) return fail('השעה של הארוחה השלישית צריכה להיות אחרי השעה של השנייה');
     for (const t of MEAL_TYPES) {
       const from = hhmmToMin(req.body[`${t}_from`]);
       const to = hhmmToMin(req.body[`${t}_to`]);

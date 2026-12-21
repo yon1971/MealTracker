@@ -61,8 +61,8 @@
 <% } else if (blockKind === 'wait' && waitInfo) { %>
   <section class="hero hero-wait" id="wait-card" data-from="<%= waitInfo.lastEndISO %>" data-to="<%= waitInfo.nextAtISO %>">
     <div class="hero-icon">⏳</div>
-    <div class="hero-kicker">הפסקה בין ארוחות</div>
-    <div class="hero-label">הארוחה הבאה אפשרית ב-</div>
+    <div class="hero-kicker"><%= waitInfo.byHour ? 'עוד לא הגיעה השעה' : 'הפסקה בין ארוחות' %></div>
+    <div class="hero-label"><%= waitInfo.byHour && waitInfo.ordinalLabel ? waitInfo.ordinalLabel + ' של היום אפשרית מ-' : 'הארוחה הבאה אפשרית ב-' %></div>
     <div class="hero-big"><%= waitInfo.nextAt %></div>
     <div class="progress"><div class="progress-bar" id="wait-bar"></div></div>
     <div class="progress-ends">
@@ -157,7 +157,7 @@
         </div>
       <% } %>
       <button type="submit" class="btn-primary btn-block"><%= g('הוסף', 'הוסיפי', 'הוספת') %> ארוחה</button>
-      <p class="muted" style="margin:10px 0 0;">אפשר להוסיף ארוחות של היום בלבד. כללי הארוחות (שעות כל ארוחה ו<%= formatGap(mealSettings.gap) %> הפסקה) חלים גם כאן. <a href="/account/password#meal-times">שינוי זמני הארוחות</a></p>
+      <p class="muted" style="margin:10px 0 0;">אפשר להוסיף ארוחות של היום בלבד. כללי הארוחות (שעות כל ארוחה, שנייה מ-<%= mealSettings.second %>, שלישית מ-<%= mealSettings.third %> ו<%= formatGap(mealSettings.gap) %> הפסקה) חלים גם כאן. <a href="/account/password#meal-times">שינוי זמני הארוחות</a></p>
     </form>
   </details>
 <% } %>
