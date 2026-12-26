@@ -1,25 +1,36 @@
 <% locals.title = recipe.name; %>
 
-<div style="display:flex; flex-direction:column; gap:16px; align-items:flex-start;">
+<a href="/recipes" class="back-link"><%- icon('back', 'icon-flip') %>חזרה לרשימת המתכונים</a>
+
+<div class="page-head recipe-head">
   <div>
-    <h2 style="margin:0 0 8px 0;"><%= recipe.name %></h2>
+    <h1><%= recipe.name %></h1>
     <div class="recipe-meta">
-      <span class="badge">📋 מתכון דוגמא</span>
+      <span class="badge">מתכון דוגמא</span>
       <% if (groupTitle) { %><span><%= groupTitle %></span><% } %>
     </div>
-    <% if (recipe.description) { %>
-      <p style="white-space:pre-line;"><%= recipe.description %></p>
-    <% } %>
-    <h3 style="color:var(--accent); margin-top:16px;">מרכיבים</h3>
-    <p style="white-space:pre-line;"><%= recipe.ingredients %></p>
-    <h3 style="color:var(--accent); margin-top:16px;">הוראות הכנה</h3>
-    <p style="white-space:pre-line;"><%= recipe.instructions %></p>
   </div>
+</div>
 
-  <form action="/recipes/samples/<%= recipe.slug %>/copy" method="POST" class="card" style="max-width:400px; width:100%;">
-    <p style="margin-top:0;">רוצה לשנות אותו או לבחור אותו בארוחה? <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> אותו למתכונים שלך.</p>
-    <button type="submit" class="btn-primary btn-block">➕ <%= g('הוסף', 'הוסיפי', 'הוספה') %> למתכונים שלי</button>
-  </form>
+<div class="recipe-layout">
+  <article class="card recipe-body">
+    <% if (recipe.description) { %>
+      <p class="recipe-lead"><%= recipe.description %></p>
+    <% } %>
+    <% if (recipe.ingredients) { %>
+      <h2>מרכיבים</h2>
+      <p class="pre"><%= recipe.ingredients %></p>
+    <% } %>
+    <% if (recipe.instructions) { %>
+      <h2>הוראות הכנה</h2>
+      <p class="pre"><%= recipe.instructions %></p>
+    <% } %>
+  </article>
 
-  <a href="/recipes" class="btn-secondary">חזרה לרשימת המתכונים</a>
+  <div class="recipe-side">
+    <form action="/recipes/samples/<%= recipe.slug %>/copy" method="POST" class="card">
+      <p>רוצה לשנות אותו או לבחור אותו בארוחה? <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> אותו למתכונים שלך.</p>
+      <button type="submit" class="btn-primary btn-block"><%- icon('plus') %><%= g('הוסף', 'הוסיפי', 'הוספה') %> למתכונים שלי</button>
+    </form>
+  </div>
 </div>

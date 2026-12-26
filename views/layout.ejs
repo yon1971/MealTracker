@@ -2,48 +2,55 @@
 <html lang="he" dir="rtl" data-theme="<%= locals.theme || 'night' %>">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title><%= locals.title || 'MealTracker' %> | מעקב ארוחות</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="preload" href="/fonts/rubik-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=<%= appVersion %>">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#db2777">
+<meta name="theme-color" content="<%= (themes.find((t) => t.id === locals.theme) || themes[0]).colors[0] %>">
 <meta name="apple-mobile-web-app-title" content="MealTracker">
 </head>
-<body>
-  <nav class="topbar">
-    <div class="container nav-inner">
-      <a href="/" class="logo"><img src="/icon.svg" alt="" class="logo-icon"> MealTracker</a>
-      <div class="nav-links">
-        <% if (locals.user) { %>
-          <a href="/">🍽️ מעקב ארוחות</a>
-          <a href="/recipes">מתכונים</a>
-          <a href="/account/password">החשבון שלי</a>
-          <% if (locals.user && user.isAdmin) { %><a href="/admin/users">👑 משתמשים</a><% } %>
-          <form action="/logout" method="POST" style="display:inline;">
-            <button type="submit" class="btn-outline">התנתקות</button>
-          </form>
-        <% } else { %>
-          <a href="/login">התחברות</a>
-          <a href="/register" class="btn">הרשמה</a>
-        <% } %>
-      </div>
+<body class="<%= locals.user ? 'signed-in' : 'signed-out' %>">
+  <%
+    const path = locals.currentPath || '/';
+    const current = (test) => (test ? 'aria-current="page"' : '');
+  %>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="logo"><img src="/icon.svg" alt="" class="logo-icon" width="32" height="32"> MealTracker</a>
+      <% if (locals.user) { %>
+        <nav class="tabs">
+          <a href="/" <%- current(path === '/' || path.startsWith('/meals')) %>><%- icon('meals') %><span>מעקב ארוחות</span></a>
+          <a href="/recipes" <%- current(path.startsWith('/recipes')) %>><%- icon('recipes') %><span>מתכונים</span></a>
+          <a href="/account/password" <%- current(path.startsWith('/account')) %>><%- icon('account') %><span>החשבון שלי</span></a>
+          <% if (user.isAdmin) { %><a href="/admin/users" <%- current(path.startsWith('/admin')) %>><%- icon('users') %><span>משתמשים</span></a><% } %>
+        </nav>
+        <form action="/logout" method="POST" class="logout">
+          <button type="submit" class="btn-quiet"><%- icon('logout', 'icon-flip') %><span>התנתקות</span></button>
+        </form>
+      <% } else { %>
+        <nav class="auth-links">
+          <a href="/login" class="btn-quiet">התחברות</a>
+          <a href="/register" class="btn-secondary">הרשמה</a>
+        </nav>
+      <% } %>
     </div>
-  </nav>
+  </header>
 
   <main class="container">
     <% if (locals.message) { %>
-      <div class="alert alert-info"><%= message %></div>
+      <div class="alert alert-info" role="status"><%- icon('info') %><span><%= message %></span></div>
     <% } %>
     <% if (locals.error) { %>
-      <div class="alert alert-error"><%= error %></div>
+      <div class="alert alert-error" role="alert"><%- icon('alert') %><span><%= error %></span></div>
     <% } %>
     <%- body %>
   </main>
 
-  <dialog id="confirm-dialog" class="confirm-dialog">
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-text">
     <form method="dialog">
       <p id="confirm-text" class="confirm-text"></p>
       <div class="confirm-actions">
@@ -84,9 +91,9 @@
     })();
   </script>
 
-  <footer class="container footer">
-    MealTracker &mdash; מעקב ארוחות ומתכונים
-    <div class="version">גרסה <%= appVersion %></div>
+  <footer class="footer">
+    MealTracker, מעקב ארוחות ומתכונים
+    <span class="version">גרסה <%= appVersion %></span>
   </footer>
 </body>
 </html>

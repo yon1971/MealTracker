@@ -1,33 +1,32 @@
 <% locals.title = 'היום שלי'; %>
 <%
-  const MEAL_ICONS = { breakfast: '🍳', lunch: '🥗', dinner: '🍲', snack: '🍪' };
-  const icon = (t) => MEAL_ICONS[t] || '🍽️';
+  const mealIcon = (t) => icon(['breakfast', 'lunch', 'dinner', 'snack'].includes(t) ? t : 'meals');
   const todayLabel = new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Jerusalem' });
 %>
 
-<div class="dash-header">
+<div class="page-head">
   <div>
-    <h1 class="dash-title">היום שלי</h1>
-    <div class="dash-date"><%= todayLabel %></div>
+    <h1>היום שלי</h1>
+    <div class="page-sub"><%= todayLabel %></div>
   </div>
   <div class="meal-dots" title="ארוחות היום">
     <% for (let i = 0; i < 3; i++) { %>
-      <span class="dot <%= i < mealCount ? 'dot-full' : '' %>"><%= i < mealCount ? icon(meals[i].type) : i + 1 %></span>
+      <span class="dot <%= i < mealCount ? 'dot-full' : '' %>"><% if (i < mealCount) { %><%- mealIcon(meals[i].type) %><% } else { %><%= i + 1 %><% } %></span>
     <% } %>
     <span class="dots-label"><%= mealCount %> מתוך 3</span>
   </div>
 </div>
 
+<div class="dash">
+<div class="dash-main">
 <% if (activeMeal) { %>
   <section class="hero hero-active">
-    <div class="hero-icon"><%= icon(activeMeal.type) %></div>
-    <div class="hero-kicker"><%= mealTypeLabel(activeMeal.type) %> בעיצומה</div>
+    <h2 class="hero-title"><span class="hero-icon"><%- mealIcon(activeMeal.type) %></span><%= mealTypeLabel(activeMeal.type) %> בעיצומה</h2>
     <div class="hero-big" id="elapsed" data-start="<%= new Date(activeMeal.started_at).toISOString() %>">0:00</div>
     <div class="hero-sub">התחלת ב-<%= formatClock(new Date(activeMeal.started_at)) %></div>
-    <div class="hero-recipe">
-      <% if (recipes.length > 0) { %>
+    <% if (recipes.length > 0) { %>
         <form action="/meals/<%= activeMeal.id %>/recipe" method="POST" class="recipe-pick">
-          <label for="active-recipe">📖 מתכון:</label>
+          <label for="active-recipe">מתכון:</label>
           <select id="active-recipe" name="recipe_id" class="select" onchange="this.form.submit()">
             <option value="">בלי מתכון</option>
             <% recipes.forEach(function(r) { %>
@@ -36,13 +35,12 @@
           </select>
           <noscript><button type="submit" class="btn-secondary"><%= g('שמור', 'שמרי', 'שמירה') %></button></noscript>
         </form>
-      <% } %>
-    </div>
+    <% } %>
     <form action="/meals/<%= activeMeal.id %>/end" method="POST" data-confirm="לסיים את <%= mealTypeLabel(activeMeal.type) %> עכשיו?" data-confirm-ok="כן, סיימתי">
-      <button type="submit" class="btn-danger btn-hero">סיימתי לאכול</button>
+      <button type="submit" class="btn-primary btn-hero">סיימתי לאכול</button>
     </form>
     <details class="fix-times">
-      <summary>שכחת ללחוץ בזמן? <%= g('תקן', 'תקני', 'אפשר לתקן') %> את השעות</summary>
+      <summary>שכחת ללחוץ בזמן? <%= g('תקן', 'תקני', 'אפשר לתקן') %> את השעות<%- icon('chevron', 'chev') %></summary>
       <div class="fix-forms">
         <form action="/meals/<%= activeMeal.id %>/start-time" method="POST" class="fix-row">
           <label for="fix-start">התחלתי לאכול ב-</label>
@@ -60,8 +58,7 @@
 
 <% } else if (blockKind === 'wait' && waitInfo) { %>
   <section class="hero hero-wait" id="wait-card" data-from="<%= waitInfo.lastEndISO %>" data-to="<%= waitInfo.nextAtISO %>">
-    <div class="hero-icon">⏳</div>
-    <div class="hero-kicker"><%= waitInfo.byHour ? 'עוד לא הגיעה השעה' : 'הפסקה בין ארוחות' %></div>
+    <h2 class="hero-title"><span class="hero-icon"><%- icon('wait') %></span><%= waitInfo.byHour ? 'עוד לא הגיעה השעה' : 'הפסקה בין ארוחות' %></h2>
     <div class="hero-label"><%= waitInfo.byHour && waitInfo.ordinalLabel ? waitInfo.ordinalLabel + ' של היום אפשרית מ-' : 'הארוחה הבאה אפשרית ב-' %></div>
     <div class="hero-big"><%= waitInfo.nextAt %></div>
     <div class="progress"><div class="progress-bar" id="wait-bar"></div></div>
@@ -74,16 +71,14 @@
 
 <% } else if (blockKind === 'max') { %>
   <section class="hero hero-done">
-    <div class="hero-icon">🎉</div>
-    <div class="hero-kicker">כל הכבוד!</div>
-    <div class="hero-title">סיימת את 3 הארוחות של היום</div>
+    <h2 class="hero-title"><span class="hero-icon"><%- icon('done') %></span>כל הכבוד!</h2>
+    <p class="hero-lead">סיימת את 3 הארוחות של היום</p>
     <div class="hero-sub">נתראה מחר בבוקר, מ-<%= breakfastFrom %></div>
   </section>
 
 <% } else if (blockKind === 'early') { %>
   <section class="hero hero-early">
-    <div class="hero-icon">🌙</div>
-    <div class="hero-kicker">עוד מוקדם</div>
+    <h2 class="hero-title"><span class="hero-icon"><%- icon('moon') %></span>עוד מוקדם</h2>
     <div class="hero-label">אפשר להתחיל לאכול מ-</div>
     <div class="hero-big"><%= firstFrom %></div>
   </section>
@@ -91,16 +86,16 @@
 <% } else if (canStart) { %>
   <section class="hero hero-ready">
     <% if (anyMealOpen) { %>
-      <div class="hero-kicker">✓ אפשר להתחיל ארוחה</div>
-      <div class="hero-title">מה אוכלים עכשיו?</div>
+      <h2 class="hero-title"><span class="hero-icon"><%- icon('meals') %></span>מה אוכלים עכשיו?</h2>
+      <div class="hero-label">אפשר להתחיל ארוחה</div>
     <% } else { %>
-      <div class="hero-kicker">אין ארוחה פתוחה כרגע</div>
-      <div class="hero-title">כל הארוחות סגורות לפי השעות שהגדרת</div>
+      <h2 class="hero-title"><span class="hero-icon"><%- icon('lock') %></span>אין ארוחה פתוחה כרגע</h2>
+      <div class="hero-label">כל הארוחות סגורות לפי השעות שהגדרת</div>
     <% } %>
     <form action="/meals/start" method="POST">
     <% if (recipes.length > 0) { %>
       <div class="recipe-pick">
-        <label for="start-recipe">📖 מתכון (לא חובה):</label>
+        <label for="start-recipe">מתכון (לא חובה):</label>
         <select id="start-recipe" name="recipe_id" class="select">
           <option value="">בלי מתכון</option>
           <% recipes.forEach(function(r) { %>
@@ -112,10 +107,10 @@
       <div class="recipe-hint"><%= g('רוצה', 'רוצה', 'רוצים') %> לשייך מתכון לארוחה? <a href="/recipes/new"><%= g('הוסף', 'הוסיפי', 'הוסיפו') %> מתכון</a></div>
     <% } %>
     <div class="meal-choices">
-      <% [['breakfast', '🍳'], ['lunch', '🥗'], ['dinner', '🍲']].forEach(function(c) { const mb = mealButtons[c[0]]; %>
-        <button type="submit" name="type" value="<%= c[0] %>" class="meal-choice <%= mb.eaten ? 'meal-eaten' : '' %>" <%= mb.disabled ? 'disabled' : '' %>>
-          <span class="choice-icon"><%= mb.eaten ? '✓' : c[1] %></span><span><%= mealTypeLabel(c[0]) %></span>
-          <% if (mb.note) { %><small><%= mb.note %></small><% } %>
+      <% ['breakfast', 'lunch', 'dinner'].forEach(function(type) { const mb = mealButtons[type]; %>
+        <button type="submit" name="type" value="<%= type %>" class="meal-choice <%= mb.eaten ? 'meal-eaten' : '' %>" <%= mb.disabled ? 'disabled' : '' %>>
+          <span class="choice-icon"><%- icon(mb.eaten ? 'check' : type) %></span>
+          <span class="choice-text"><%= mealTypeLabel(type) %><% if (mb.note) { %><small><%= mb.note %></small><% } %></span>
         </button>
       <% }); %>
     </div>
@@ -125,14 +120,14 @@
 
 <% if (mealCount < 3 && blockKind !== 'early') { %>
   <details class="card add-past">
-    <summary>✍️ שכחת לרשום ארוחה? <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> ארוחה שכבר אכלת</summary>
+    <summary><%- icon('plus') %><span>שכחת לרשום ארוחה? <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> ארוחה שכבר אכלת</span><%- icon('chevron', 'chev') %></summary>
     <form action="/meals/past" method="POST" class="past-form">
       <div class="form-group">
         <label for="past-type">סוג ארוחה</label>
         <select id="past-type" name="type" required>
-          <option value="breakfast">🍳 ארוחת בוקר</option>
-          <option value="lunch">🥗 ארוחת צהריים</option>
-          <option value="dinner">🍲 ארוחת ערב</option>
+          <option value="breakfast">ארוחת בוקר</option>
+          <option value="lunch">ארוחת צהריים</option>
+          <option value="dinner">ארוחת ערב</option>
         </select>
       </div>
       <div class="time-pair">
@@ -147,7 +142,7 @@
       </div>
       <% if (recipes.length > 0) { %>
         <div class="form-group">
-          <label for="past-recipe">📖 מתכון (לא חובה)</label>
+          <label for="past-recipe">מתכון (לא חובה)</label>
           <select id="past-recipe" name="recipe_id">
             <option value="">בלי מתכון</option>
             <% recipes.forEach(function(r) { %>
@@ -157,18 +152,19 @@
         </div>
       <% } %>
       <button type="submit" class="btn-primary btn-block"><%= g('הוסף', 'הוסיפי', 'הוספת') %> ארוחה</button>
-      <p class="muted" style="margin:10px 0 0;">אפשר להוסיף ארוחות של היום בלבד. כללי הארוחות (שעות כל ארוחה, שנייה מ-<%= mealSettings.second %>, שלישית מ-<%= mealSettings.third %> ו<%= formatGap(mealSettings.gap) %> הפסקה) חלים גם כאן. <a href="/account/password#meal-times">שינוי זמני הארוחות</a></p>
+      <p class="muted" >אפשר להוסיף ארוחות של היום בלבד. כללי הארוחות (שעות כל ארוחה, שנייה מ-<%= mealSettings.second %>, שלישית מ-<%= mealSettings.third %> ו<%= formatGap(mealSettings.gap) %> הפסקה) חלים גם כאן. <a href="/account/password#meal-times">שינוי זמני הארוחות</a></p>
     </form>
   </details>
 <% } %>
 
-<section class="card">
+</div>
+<section class="card today">
   <h2>הארוחות של היום</h2>
   <% if (meals.length > 0) { %>
     <ol class="timeline">
       <% meals.forEach(function(m) { %>
         <li class="tl-item <%= m.ended_at ? '' : 'tl-live' %>">
-          <span class="tl-icon"><%= icon(m.type) %></span>
+          <span class="tl-icon"><%- mealIcon(m.type) %></span>
           <div class="tl-body">
             <div class="tl-name"><%= mealTypeLabel(m.type) %></div>
             <div class="tl-times">
@@ -177,7 +173,7 @@
             </div>
             <div class="tl-recipe">
               <% if (m.recipe_id && m.recipe_name) { %>
-                📖 <a href="/recipes/<%= m.recipe_id %>"><%= m.recipe_name %></a>
+                <%- icon('recipes') %><a href="/recipes/<%= m.recipe_id %>"><%= m.recipe_name %></a>
                 <form action="/meals/<%= m.id %>/recipe" method="POST">
                   <input type="hidden" name="recipe_id" value="">
                   <button type="submit" class="link-btn" title="הסרת מתכון"><%= g('הסר', 'הסירי', 'הסרה') %></button>
@@ -185,7 +181,7 @@
               <% } else if (recipes.length > 0 && m.ended_at) { %>
                 <form action="/meals/<%= m.id %>/recipe" method="POST">
                   <select name="recipe_id" class="select" onchange="this.form.submit()" aria-label="שיוך מתכון">
-                    <option value="">📖 <%= g('שייך', 'שייכי', 'שיוך') %> מתכון…</option>
+                    <option value=""><%= g('שייך', 'שייכי', 'שיוך') %> מתכון…</option>
                     <% recipes.forEach(function(r) { %>
                       <option value="<%= r.id %>"><%= r.name %><%= r.author ? ' · ' + r.author : '' %></option>
                     <% }); %>
@@ -200,15 +196,16 @@
             <% } else { %>
               <span class="tl-chip tl-chip-live">בעיצומה</span>
             <% } %>
-            <a href="/meals/<%= m.id %>/edit" class="tl-edit" title="עריכת ארוחה">✏️ <%= g('ערוך', 'ערכי', 'עריכה') %></a>
+            <a href="/meals/<%= m.id %>/edit" class="tl-edit" title="עריכת ארוחה"><%- icon('edit') %><%= g('ערוך', 'ערכי', 'עריכה') %></a>
           </div>
         </li>
       <% }); %>
     </ol>
   <% } else { %>
-    <div class="empty">עדיין אין ארוחות היום. בתיאבון! 🍽️</div>
+    <div class="empty">עדיין אין ארוחות היום. בתיאבון!</div>
   <% } %>
 </section>
+</div>
 
 <script>
 (function () {

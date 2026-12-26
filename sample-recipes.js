@@ -3,9 +3,9 @@
 const MEAL_NOTE = 'ארוחה במבנה קבוע: 4 oz חלבון, 6 oz ירק מבושל, 6 oz סלט, 1 כף שומן. הכל נשקל אחרי הבישול. בלי סוכר, קמח, דגנים ועמילן.';
 
 const SAMPLE_GROUPS = [
-  { key: 'breakfast', title: '🌅 ארוחות בוקר' },
-  { key: 'lunch', title: '☀️ ארוחות צהריים / ערב' },
-  { key: 'dinner', title: '🌙 עוד ארוחות ערב' },
+  { key: 'breakfast', title: 'ארוחות בוקר' },
+  { key: 'lunch', title: 'ארוחות צהריים / ערב' },
+  { key: 'dinner', title: 'עוד ארוחות ערב' },
 ];
 
 const SAMPLE_RECIPES = [

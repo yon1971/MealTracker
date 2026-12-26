@@ -1,7 +1,9 @@
 <% locals.title = 'ניהול משתמשים'; %>
 
-<h1 class="dash-title">👑 ניהול משתמשים</h1>
-<p class="muted"><%= users.length %> משתמשים רשומים · <%= users.filter(function (u) { return u.is_admin; }).length %> מנהלים</p>
+<div class="page-head"><div>
+<h1>ניהול משתמשים</h1>
+<p class="page-sub"><%= users.length %> משתמשים רשומים · <%= users.filter(function (u) { return u.is_admin; }).length %> מנהלים</p>
+</div></div>
 
 <div class="card" data-me="<%= meId %>">
   <ul class="user-list">
@@ -11,7 +13,7 @@
         <div class="user-info">
           <div class="user-name">
             <%= u.username %>
-            <% if (u.is_admin) { %><span class="badge badge-admin">👑 <%= gFor(u.gender, 'מנהל', 'מנהלת', 'מנהל/ת') %></span><% } %>
+            <% if (u.is_admin) { %><span class="badge badge-admin"><%- icon('admin') %><%= gFor(u.gender, 'מנהל', 'מנהלת', 'מנהל/ת') %></span><% } %>
             <% if (u.id === meId) { %><span class="badge"><%= g('זה אתה', 'זו את', 'זה את/ה') %></span><% } %>
           </div>
           <div class="muted">
@@ -31,7 +33,7 @@
             <form action="/admin/users/<%= u.id %>/delete" method="POST"
                   data-confirm="למחוק את <%= u.username %>? כל הארוחות והמתכונים <%= gFor(u.gender, 'שלו', 'שלה', 'שלו/ה') %> יימחקו ואי אפשר לבטל את זה."
                   data-confirm-ok="<%= g('כן, מחק', 'כן, מחקי', 'כן, למחוק') %>" data-confirm-danger>
-              <button type="submit" class="btn-danger"><%= g('מחק', 'מחקי', 'מחיקה') %></button>
+              <button type="submit" class="btn-danger-quiet"><%= g('מחק', 'מחקי', 'מחיקה') %></button>
             </form>
           </div>
         <% } %>

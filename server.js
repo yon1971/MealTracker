@@ -12,6 +12,9 @@ const { SAMPLE_RECIPES, SAMPLE_GROUPS, findSample } = require('./sample-recipes'
 const app = express();
 // Shown in the site footer; bump "version" in package.json with each release
 app.locals.appVersion = require('./package.json').version;
+// Inline icon from public/icons.svg, e.g. <%- icon('edit') %>
+app.locals.icon = (name, cls = '') =>
+  `<svg class="icon ${cls}" aria-hidden="true"><use href="/icons.svg?v=${app.locals.appVersion}#${name}"></use></svg>`;
 const PORT = process.env.PORT || 3000;
 
 // Render (and most hosts) terminate HTTPS at a proxy; trust it so secure session cookies work
@@ -136,13 +139,13 @@ const mealRangeError = (settings, type, start) => {
 // ---------- Color themes ----------
 const THEMES = [
   { id: 'night', name: 'לילה כחול', colors: ['#0f172a', '#1e293b', '#38bdf8'] },
-  { id: 'light', name: 'בהיר', colors: ['#f1f5f9', '#ffffff', '#0284c7'] },
+  { id: 'light', name: 'בהיר', colors: ['#f1f5f9', '#ffffff', '#0274b0'] },
   { id: 'blush', name: 'ורוד בתיה', colors: ['#f7c6da', '#fde8f1', '#be185d'] },
-  { id: 'lilac', name: 'לילך', colors: ['#f5f3ff', '#ffffff', '#8b5cf6'] },
-  { id: 'rosegold', name: 'רוז גולד', colors: ['#fbf3ef', '#fffaf7', '#b76e79'] },
+  { id: 'lilac', name: 'לילך', colors: ['#f5f3ff', '#ffffff', '#7c4df0'] },
+  { id: 'rosegold', name: 'רוז גולד', colors: ['#fbf3ef', '#fffaf7', '#a65a66'] },
   { id: 'peach', name: 'אפרסק', colors: ['#fff5ef', '#ffffff', '#f97366'] },
   { id: 'plum', name: 'שזיף לילי', colors: ['#1f1029', '#2d1a3b', '#f472b6'] },
-  { id: 'mint', name: 'מנטה', colors: ['#effcf6', '#ffffff', '#0d9488'] },
+  { id: 'mint', name: 'מנטה', colors: ['#effcf6', '#ffffff', '#0c7f75'] },
 ];
 const THEME_IDS = THEMES.map((t) => t.id);
 app.locals.themes = THEMES;
@@ -186,6 +189,7 @@ app.use(async (req, res, next) => {
   res.locals.theme = THEME_IDS.includes(req.session.theme) ? req.session.theme : 'night';
   res.locals.mealSettings = req.mealSettings;
   res.locals.mealTypes = MEAL_TYPES;
+  res.locals.currentPath = req.path; // marks the open page in the navigation
   next();
 });
 

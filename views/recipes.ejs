@@ -1,56 +1,66 @@
 <% locals.title = 'מתכונים'; %>
 
 <%
-  function recipeCard(r, showAuthor) { %>
-    <div class="card recipe-card">
-      <div>
-        <h3 class="recipe-title"><a href="/recipes/<%= r.id %>"><%= r.name %></a></h3>
-        <% if (r.description) { %><p class="muted" style="margin:0;"><%= r.description %></p><% } %>
+  function recipeRow(r, showAuthor) { %>
+    <li class="recipe-row">
+      <div class="recipe-main">
+        <h3><a href="/recipes/<%= r.id %>"><%= r.name %></a></h3>
+        <% if (r.description) { %><p><%= r.description %></p><% } %>
       </div>
       <div class="recipe-meta">
-        <% if (showAuthor) { %>
-          <span class="badge">👩‍🍳 <%= r.author %></span>
-        <% } else { %>
-          <span class="badge"><%= r.is_public ? '🌍 משותף עם כולם' : '🔒 פרטי' %></span>
-        <% } %>
         <% if (r.avg_rating > 0) { %>
-          <span style="color:var(--star); font-weight:700;"><%= r.avg_rating.toFixed(1) %></span> ⭐ (<%= r.ratings_count %> דירוגים)
+          <span class="score"><%- icon('star', 'icon-fill') %><b><%= r.avg_rating.toFixed(1) %></b> (<%= r.ratings_count %> דירוגים)</span>
         <% } else { %>
           <span>עדיין אין דירוגים</span>
         <% } %>
+        <% if (showAuthor) { %>
+          <span class="badge"><%- icon('chef') %><%= r.author %></span>
+        <% } else { %>
+          <span class="badge"><%- icon(r.is_public ? 'globe' : 'lock') %><%= r.is_public ? 'משותף עם כולם' : 'פרטי' %></span>
+        <% } %>
       </div>
-    </div>
+    </li>
 <% } %>
 
-<h2>המתכונים שלי</h2>
+<div class="page-head">
+  <h1>מתכונים</h1>
+  <a href="/recipes/new" class="btn-primary"><%- icon('plus') %><%= g('הוסף', 'הוסיפי', 'הוספת') %> מתכון חדש</a>
+</div>
 
-<a href="/recipes/new" class="btn btn-primary btn-block" style="margin-bottom: 16px; text-align:center;"><%= g('הוסף', 'הוסיפי', 'הוספת') %> מתכון חדש</a>
+<section class="section">
+  <h2>המתכונים שלי</h2>
+  <% if (myRecipes.length > 0) { %>
+    <ul class="card list"><% myRecipes.forEach(function(r) { recipeRow(r, false); }); %></ul>
+  <% } else { %>
+    <div class="card empty"><%- icon('recipes') %><p>עדיין אין לך מתכונים. <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> מתכון ראשון!</p></div>
+  <% } %>
+</section>
 
-<% if (myRecipes.length > 0) { %>
-  <% myRecipes.forEach(function(r) { recipeCard(r, false); }); %>
-<% } else { %>
-  <div class="empty">עדיין אין לך מתכונים. <%= g('הוסף', 'הוסיפי', 'אפשר להוסיף') %> מתכון ראשון!</div>
-<% } %>
+<section class="section">
+  <h2>מתכונים של אחרים</h2>
+  <% if (sharedRecipes.length > 0) { %>
+    <ul class="card list"><% sharedRecipes.forEach(function(r) { recipeRow(r, true); }); %></ul>
+  <% } else { %>
+    <div class="card empty"><%- icon('chef') %><p>עדיין אף אחד אחר לא שיתף מתכונים.</p></div>
+  <% } %>
+</section>
 
-<h2 style="margin-top: 32px;">מתכונים של אחרים</h2>
-<% if (sharedRecipes.length > 0) { %>
-  <% sharedRecipes.forEach(function(r) { recipeCard(r, true); }); %>
-<% } else { %>
-  <div class="empty">עדיין אף אחד אחר לא שיתף מתכונים.</div>
-<% } %>
-
-<h2 style="margin-top: 32px;">📋 מתכוני דוגמא</h2>
-<p class="muted" style="margin-top:0;">תפריטים שקולים בסגנון GreySheet: בלי סוכר, קמח, דגנים ועמילן. ארוחת צהריים או ערב: 4 oz חלבון, 6 oz ירק מבושל, 6 oz סלט ו-1 כף שומן.</p>
-<% sampleGroups.forEach(function(grp) { %>
-  <details class="sample-group" open>
-    <summary><%= grp.title %> (<%= grp.recipes.length %>)</summary>
-    <% grp.recipes.forEach(function(r) { %>
-      <div class="card recipe-card">
-        <div>
-          <h3 class="recipe-title"><a href="/recipes/samples/<%= r.slug %>"><%= r.name %></a></h3>
-          <p class="muted" style="margin:0; white-space:pre-line;"><%= r.ingredients %></p>
-        </div>
-      </div>
-    <% }); %>
-  </details>
-<% }); %>
+<section class="section">
+  <h2>מתכוני דוגמא</h2>
+  <p class="muted section-intro">תפריטים שקולים בסגנון GreySheet: בלי סוכר, קמח, דגנים ועמילן. ארוחת צהריים או ערב: 4 oz חלבון, 6 oz ירק מבושל, 6 oz סלט ו-1 כף שומן.</p>
+  <% sampleGroups.forEach(function(grp) { %>
+    <details class="card sample-group" open>
+      <summary><%- icon(grp.key) %><span><%= grp.title %> (<%= grp.recipes.length %>)</span><%- icon('chevron', 'chev') %></summary>
+      <ul class="list sample-list">
+        <% grp.recipes.forEach(function(r) { %>
+          <li class="recipe-row">
+            <div class="recipe-main">
+              <h3><a href="/recipes/samples/<%= r.slug %>"><%= r.name %></a></h3>
+              <p><%= r.ingredients.split('\n').join(' · ') %></p>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    </details>
+  <% }); %>
+</section>

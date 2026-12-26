@@ -1,53 +1,58 @@
 <% locals.title = recipe.name; %>
 
-<div style="display:flex; flex-direction:column; gap:16px; align-items:flex-start;">
+<a href="/recipes" class="back-link"><%- icon('back', 'icon-flip') %>חזרה לרשימת המתכונים</a>
+
+<div class="page-head recipe-head">
   <div>
-    <h2 style="margin:0 0 8px 0;"><%= recipe.name %></h2>
+    <h1><%= recipe.name %></h1>
     <div class="recipe-meta">
-      <% if (!isOwner) { %><span class="badge">👩‍🍳 <%= recipe.author %></span><% } %>
-      נוצר ב: <%= new Date(recipe.created_at).toLocaleDateString('he-IL') %>
+      <% if (!isOwner) { %><span class="badge"><%- icon('chef') %><%= recipe.author %></span><% } %>
+      <span>נוצר ב: <%= new Date(recipe.created_at).toLocaleDateString('he-IL') %></span>
     </div>
-    <% if (isOwner) { %>
-      <form action="/recipes/<%= recipe.id %>/share" method="POST" class="share-box">
-        <span><%= recipe.is_public ? '🌍 המתכון משותף עם כל המשתמשים' : '🔒 המתכון פרטי, רק ' + g('אתה רואה', 'את רואה', 'את/ה רואה') + ' אותו' %></span>
-        <input type="hidden" name="is_public" value="<%= recipe.is_public ? 'false' : 'true' %>">
-        <button type="submit" class="btn-secondary"><%= recipe.is_public ? g('הפוך', 'הפכי', 'הפיכה') + ' לפרטי' : g('שתף', 'שתפי', 'שיתוף') + ' עם כולם' %></button>
-      </form>
-    <% } %>
+  </div>
+</div>
+
+<div class="recipe-layout">
+  <article class="card recipe-body">
     <% if (recipe.description) { %>
-      <p style="white-space:pre-line;"><%= recipe.description %></p>
+      <p class="recipe-lead"><%= recipe.description %></p>
     <% } %>
     <% if (recipe.ingredients) { %>
-      <h3 style="color:var(--accent); margin-top:16px;">מרכיבים</h3>
-      <p style="white-space:pre-line;"><%= recipe.ingredients %></p>
+      <h2>מרכיבים</h2>
+      <p class="pre"><%= recipe.ingredients %></p>
     <% } %>
     <% if (recipe.instructions) { %>
-      <h3 style="color:var(--accent); margin-top:16px;">הוראות הכנה</h3>
-      <p style="white-space:pre-line;"><%= recipe.instructions %></p>
+      <h2>הוראות הכנה</h2>
+      <p class="pre"><%= recipe.instructions %></p>
     <% } %>
-  </div>
+  </article>
 
-  <div class="card" style="max-width: 400px; width:100%;">
-    <h3 style="margin-top:0;">דירוג המתכון</h3>
-    <% if (recipe.avg_rating > 0) { %>
-      <div style="font-size:2rem; color:var(--star); font-weight:bold;"><%= recipe.avg_rating.toFixed(1) %></div>
-      <div style="color:var(--muted); font-size:0.9rem;"><%= recipe.ratings_count %> דירוגים</div>
-    <% } else { %>
-      <div style="color:var(--muted);">עדיין אין דירוגים למתכון זה</div>
-    <% } %>
-
-    <div class="rating-stars" style="margin-top:14px;">
-      <% for (let i = 5; i >= 1; i--) { %>
-        <input type="radio" id="star<%= i %>" name="rating" value="<%= i %>" <%= userRating === i ? 'checked' : '' %>>
-        <label for="star<%= i %>">★</label>
+  <div class="recipe-side">
+    <section class="card">
+      <h2>דירוג המתכון</h2>
+      <% if (recipe.avg_rating > 0) { %>
+        <p class="score score-big"><%- icon('star', 'icon-fill') %><b><%= recipe.avg_rating.toFixed(1) %></b> <%= recipe.ratings_count %> דירוגים</p>
+      <% } else { %>
+        <p class="muted">עדיין אין דירוגים למתכון זה</p>
       <% } %>
-    </div>
-    <% if (userRating) { %>
-      <div class="my-rating">דירגת את המתכון ב-<%= userRating %> כוכבים</div>
+      <div class="rating-stars" role="radiogroup" aria-label="דירוג המתכון">
+        <% for (let i = 5; i >= 1; i--) { %>
+          <input type="radio" id="star<%= i %>" name="rating" value="<%= i %>" aria-label="<%= i %>" <%= userRating === i ? 'checked' : '' %>>
+          <label for="star<%= i %>"><%- icon('star', 'icon-fill') %></label>
+        <% } %>
+      </div>
+      <% if (userRating) { %>
+        <p class="muted">דירגת את המתכון ב-<%= userRating %> כוכבים</p>
+      <% } %>
+    </section>
+    <% if (isOwner) { %>
+      <form action="/recipes/<%= recipe.id %>/share" method="POST" class="card share-box">
+        <p><%- icon(recipe.is_public ? 'globe' : 'lock') %><span><%= recipe.is_public ? 'המתכון משותף עם כל המשתמשים' : 'המתכון פרטי, רק ' + g('אתה רואה', 'את רואה', 'את/ה רואה') + ' אותו' %></span></p>
+        <input type="hidden" name="is_public" value="<%= recipe.is_public ? 'false' : 'true' %>">
+        <button type="submit" class="btn-secondary btn-block"><%= recipe.is_public ? g('הפוך', 'הפכי', 'הפיכה') + ' לפרטי' : g('שתף', 'שתפי', 'שיתוף') + ' עם כולם' %></button>
+      </form>
     <% } %>
   </div>
-
-  <a href="/recipes" class="btn-secondary">חזרה לרשימת המתכונים</a>
 </div>
 
 <script>

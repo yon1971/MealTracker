@@ -1,32 +1,34 @@
 <% locals.title = recipe ? 'עריכת מתכון' : 'מתכון חדש'; %>
 
-<h2><%= recipe ? 'עריכת מתכון' : 'מתכון חדש' %></h2>
+<div class="card narrow narrow-wide">
+<h1><%= recipe ? 'עריכת מתכון' : 'מתכון חדש' %></h1>
 
-<form action="/recipes" method="POST" style="display:flex; flex-direction:column; gap:14px;">
+<form action="/recipes" method="POST">
   <div class="form-group">
-    <label>שם המתכון</label>
-    <input type="text" name="name" value="<%= (recipe && recipe.name) || '' %>" required>
+    <label for="f-name">שם המתכון</label>
+    <input id="f-name" type="text" name="name" value="<%= (recipe && recipe.name) || '' %>" required>
   </div>
   <div class="form-group">
-    <label>תיאור</label>
-    <textarea name="description"><%= (recipe && recipe.description) || '' %></textarea>
+    <label for="f-description">תיאור</label>
+    <textarea id="f-description" name="description"><%= (recipe && recipe.description) || '' %></textarea>
   </div>
   <div class="form-group">
-    <label>מרכיבים</label>
-    <textarea name="ingredients"><%= (recipe && recipe.ingredients) || '' %></textarea>
+    <label for="f-ingredients">מרכיבים</label>
+    <textarea id="f-ingredients" name="ingredients" rows="6"><%= (recipe && recipe.ingredients) || '' %></textarea>
   </div>
   <div class="form-group">
-    <label>הוראות הכנה</label>
-    <textarea name="instructions"><%= (recipe && recipe.instructions) || '' %></textarea>
+    <label for="f-instructions">הוראות הכנה</label>
+    <textarea id="f-instructions" name="instructions" rows="6"><%= (recipe && recipe.instructions) || '' %></textarea>
   </div>
   <label class="check-row">
     <input type="checkbox" name="is_public" <%= (!recipe || recipe.is_public === 'on' || recipe.is_public === true) ? 'checked' : '' %>>
-    🌍 <%= g('שתף', 'שתפי', 'לשתף') %> את המתכון עם כל המשתמשים
+    <%= g('שתף', 'שתפי', 'לשתף') %> את המתכון עם כל המשתמשים
   </label>
   <button type="submit" class="btn-primary btn-block"><%= recipe ? g('שמור', 'שמרי', 'שמירת') + ' שינויים' : g('צור', 'צרי', 'יצירת') + ' מתכון' %></button>
 </form>
-<% if (recipe) { %>
-  <form action="/recipes/<%= recipe.id %>?_method=DELETE" method="POST" style="display:inline; margin-top:10px;">
-    <button type="submit" class="btn-danger" onclick="return confirm('האם למחוק את המתכון הזה?')"><%= g('מחק', 'מחקי', 'מחיקת') %> מתכון</button>
+<% if (recipe && recipe.id) { %>
+  <form action="/recipes/<%= recipe.id %>?_method=DELETE" method="POST" data-confirm="האם למחוק את המתכון הזה?" data-confirm-danger class="form-extra">
+    <button type="submit" class="btn-danger-quiet"><%= g('מחק', 'מחקי', 'מחיקת') %> מתכון</button>
   </form>
 <% } %>
+</div>
