@@ -742,6 +742,10 @@ summary::-webkit-details-marker { display: none; }
   .meal-times-form .btn-block { margin-top: 8px; }
 }
 
+/* ---------- Android app download ---------- */
+.app-download { margin-top: 20px; }
+.app-steps { margin-top: 10px; }
+
 /* ---------- Admin: users ---------- */
 .user-row { display: flex; align-items: center; gap: 14px; padding: 16px 0; flex-wrap: wrap; }
 .user-row + .user-row { border-top: 1px solid var(--border); }

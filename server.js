@@ -12,6 +12,8 @@ const { SAMPLE_RECIPES, SAMPLE_GROUPS, findSample } = require('./sample-recipes'
 const app = express();
 // Shown in the site footer; bump "version" in package.json with each release
 app.locals.appVersion = require('./package.json').version;
+// The Android app offered for download. For a new one: put the APK in public/downloads and change the version here
+app.locals.androidApp = { version: '1.0.0', url: '/downloads/MealTracker-1.0.0.apk' };
 // Inline icon from public/icons.svg, e.g. <%- icon('edit') %>
 app.locals.icon = (name, cls = '') =>
   `<svg class="icon ${cls}" aria-hidden="true"><use href="/icons.svg?v=${app.locals.appVersion}#${name}"></use></svg>`;
@@ -189,6 +191,7 @@ app.use(async (req, res, next) => {
   res.locals.theme = THEME_IDS.includes(req.session.theme) ? req.session.theme : 'night';
   res.locals.mealSettings = req.mealSettings;
   res.locals.mealTypes = MEAL_TYPES;
+  res.locals.isAndroid = /Android/i.test(req.get('user-agent') || '');
   res.locals.currentPath = req.path; // marks the open page in the navigation
   next();
 });

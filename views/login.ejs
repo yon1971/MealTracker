@@ -20,4 +20,7 @@
   <p class="auth-alt">
     אין לך חשבון? <a href="/register">להרשמה</a>
   </p>
+  <% if (isAndroid) { %>
+    <a href="<%= androidApp.url %>" download class="btn-secondary btn-block app-download"><%- icon('download') %>הורדת האפליקציה לאנדרואיד</a>
+  <% } %>
 </div>
