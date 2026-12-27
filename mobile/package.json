@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "apiUrl": "http://localhost:4000",
+  "apiUrl": "https://br-muddy-wildflower-bhlwq2y9-app.compute.c-10.eu-central-1.aws.neon.tech",
   "scripts": {
     "build": "node build.mjs",
     "sync": "node build.mjs && cap sync android"
