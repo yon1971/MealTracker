@@ -1,0 +1,14 @@
+{
+  "name": "mealtracker-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "JSON API used by the MealTracker Android app. Runs as a Neon Function beside the database, separate from the website.",
+  "scripts": {
+    "build": "esbuild neon.js --bundle --minify --platform=node --target=node24 --format=esm --external:crypto --outfile=dist/index.mjs",
+    "local": "node local.js",
+    "test": "node --test"
+  },
+  "dependencies": { "bcryptjs": "^3.0.2" },
+  "devDependencies": { "esbuild": "^0.25.0", "pg": "^8.13.1" }
+}
