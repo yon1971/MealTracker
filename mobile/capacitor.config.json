@@ -1,0 +1,8 @@
+{
+  "appId": "com.yon1971.mealtracker",
+  "appName": "MealTracker",
+  "webDir": "www",
+  "backgroundColor": "#0f172a",
+  "android": { "allowMixedContent": false },
+  "plugins": { "SystemBars": { "initialViewportFitValueHint": "cover" } }
+}

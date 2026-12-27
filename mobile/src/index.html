@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="night">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MealTracker</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="signed-out">
+<div id="app"></div>
+<dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text" class="confirm-text"></p>
+    <div class="confirm-actions">
+      <button value="ok" id="confirm-ok" class="btn-primary"></button>
+      <button value="cancel" id="confirm-cancel" class="btn-secondary"></button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

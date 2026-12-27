@@ -1,0 +1,29 @@
+/* Additions for the phone app, on top of the website's style.css */
+:root {
+  --safe-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+body { user-select: none; -webkit-user-select: none; overscroll-behavior-y: none; }
+input, textarea, .recipe-body, .recovery-code { user-select: text; -webkit-user-select: text; }
+#app { display: flex; flex-direction: column; flex: 1; }
+.topbar { padding-top: var(--safe-t); }
+.logo { border: none; background: none; padding: 0; }
+.top-actions { margin-inline-start: auto; display: flex; align-items: center; }
+.top-actions .btn-quiet { padding-inline: 10px; min-width: 44px; }
+.container { padding-bottom: calc(32px + var(--safe-b)); }
+.signed-in .container { padding-bottom: calc(100px + var(--safe-b)); }
+/* The bar is always at the bottom in the app, on tablets too */
+.tabs { position: fixed; inset: auto 0 0; z-index: 60; justify-content: space-around; gap: 0; padding: 6px 8px calc(6px + var(--safe-b)); background: var(--surface); border-top: 1px solid var(--border); }
+.tabs a { flex: 1; flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; padding: 4px 2px; border-radius: var(--r-md); font-size: 0.76rem; white-space: nowrap; }
+.tabs .icon { width: 23px; height: 23px; }
+.meal-times-form .gap-row { direction: inherit; }
+.gender-3 { grid-template-columns: 1fr 1fr; }
+.gender-3 > :last-child { grid-column: 1 / -1; }
+.version { text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 8px; }
+.stack { display: grid; gap: 10px; }
+[aria-busy="true"] { opacity: 0.6; pointer-events: none; }
+.loading { display: grid; place-items: center; min-height: 40vh; }
+.spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--border-strong); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.alert .link-btn { margin-inline-start: auto; color: inherit; }
+.alert { overflow-wrap: anywhere; }

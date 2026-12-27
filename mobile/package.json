@@ -1,0 +1,17 @@
+{
+  "name": "mealtracker-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "apiUrl": "http://localhost:4000",
+  "scripts": {
+    "build": "node build.mjs",
+    "sync": "node build.mjs && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": { "@capacitor/cli": "^9.2.1" }
+}
